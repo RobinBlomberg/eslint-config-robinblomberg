@@ -27,10 +27,10 @@ const INITIALISM_NAMING = {
 
 const IS_DEVELOPMENT = !process.env.CI && process.env.NODE_ENV !== 'production';
 
-// A theme variable or derived value in an arbitrary Tailwind value, e.g.
-// `bg-(--color-surface)`, `bg-[var(--color-surface)]` or `p-[calc(...)]`:
+// A theme variable as a whole arbitrary Tailwind value, e.g. `bg-(--color-surface)`
+// or `bg-[var(--color-surface)]`, while calculations like `p-[calc(...)]` are fine:
 const TAILWIND_THEME_VALUE_REGEXP =
-  '/(?:\\(|\\[var\\()--(?:animate|aspect|blur|breakpoint|color|container|drop-shadow|ease|font|inset-shadow|leading|perspective|radius|shadow|spacing|text|tracking|z-index)-|\\[calc\\(/';
+  '/(?:-\\(|\\[var\\()--(?:animate|aspect|blur|breakpoint|color|container|drop-shadow|ease|font|inset-shadow|leading|perspective|radius|shadow|spacing|text|tracking|z-index)-/';
 
 const RESTRICTED_SYNTAX = [
   'WithStatement',

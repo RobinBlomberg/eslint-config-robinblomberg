@@ -239,20 +239,20 @@ assert.deepEqual(
   ],
 );
 
-// Theme values get named utilities, while runtime values like Base UI's are fine:
+// Theme values get named utilities, while calculations and runtime values like Base
+// UI's are fine:
 assert.deepEqual(
   await getMessages(
     [
       'export const Box = () => {',
       '  return <div className="bg-(--color-surface) w-(--anchor-width)" />;',
       '};',
-      "export const PADDING = twMerge('p-[calc(1rem+2px)]');",
+      "export const PADDING = twMerge('p-[calc(var(--spacing-card)+2px)]');",
     ].join('\n'),
     'no-restricted-syntax',
     'example.tsx',
   ),
   [
-    'Define the value as a named theme variable, e.g. `--color-surface`, and use its utility, e.g. `bg-surface`.',
     'Define the value as a named theme variable, e.g. `--color-surface`, and use its utility, e.g. `bg-surface`.',
   ],
 );
