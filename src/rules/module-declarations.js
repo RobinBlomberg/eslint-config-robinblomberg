@@ -144,9 +144,9 @@ export const getDeclarationRuns = (statements) => {
 
 /**
  * Returns the declarations of a run that each declaration uses while the module
- * loads, ignoring type references. A function or class that runs while the module
- * loads also runs what it uses, so that counts too, e.g. `Z` for
- * `const VALUE = getValue()` where `getValue()` returns `Z`.
+ * loads, directly or indirectly, ignoring type references. A function or class that
+ * runs while the module loads also runs what it uses, so that counts too, e.g. `Z`
+ * for `const VALUE = getValue()` where `getValue()` returns `Z`.
  *
  * @param {import('eslint').SourceCode} sourceCode
  * @param {Declaration[]} declarations
@@ -213,12 +213,13 @@ export const getLoadTimeDependencies = (sourceCode, declarations) => {
 
         dependencies.add(dependency);
 
-        if (
+        const references =
           dependency.group === GROUPS.class ||
           dependency.group === GROUPS.function
-        ) {
-          queue.push(...(allReferences.get(dependency) ?? []));
-        }
+            ? allReferences
+            : loadTimeReferences;
+
+        queue.push(...(references.get(dependency) ?? []));
       }
 
       return [declaration, dependencies];
@@ -246,7 +247,9 @@ export const getModuleVariable = (sourceCode, name) => {
 
 /**
  * Returns whether a reference runs while its top-level statement runs, i.e. not
- * inside a function body or an instance field initializer.
+ * inside a type, a function body or an instance field initializer. A function that
+ * is called or passed to a call counts as running, since a callback can run right
+ * away, e.g. in `VALUES.map((value) => format(value))`.
  *
  * @param {import('eslint').SourceCode} sourceCode
  * @param {any} identifier
@@ -261,7 +264,15 @@ export const isLoadTimeReference = (sourceCode, identifier, statement) => {
       return true;
     }
 
-    if (FUNCTION_TYPES.has(ancestor.type)) {
+    if (ancestor.type === 'TSTypeQuery') {
+      return false;
+    }
+
+    if (
+      FUNCTION_TYPES.has(ancestor.type) &&
+      ancestor.parent.type !== 'CallExpression' &&
+      ancestor.parent.type !== 'NewExpression'
+    ) {
       return false;
     }
 

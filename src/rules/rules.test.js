@@ -196,6 +196,13 @@ ruleTester.run('prefer-arrow-functions', preferArrowFunctions, {
       code: 'const add = function (value: number) {\n  return value + 1;\n};',
       errors: [{ messageId: 'preferArrowFunction' }],
     },
+    {
+      // Only used in a type, which doesn't run:
+      code: 'type Add = typeof add;\nfunction add(value: number): number {\n  return value + 1;\n}',
+      errors: [{ messageId: 'preferArrowFunction' }],
+      output:
+        'type Add = typeof add;\nconst add = (value: number): number => {\n  return value + 1;\n};',
+    },
   ],
   valid: [
     'function* range() {\n  yield 1;\n}',
@@ -205,6 +212,8 @@ ruleTester.run('prefer-arrow-functions', preferArrowFunctions, {
     'const run = () => {\n  outer();\n  function outer() {\n    inner();\n  }\n  function inner() {}\n};',
     // Used while the module loads, before its declaration:
     'const VALUE = add(1);\nfunction add(value: number): number {\n  return value + 1;\n}',
+    // Used in a callback, which can run while the module loads:
+    'const VALUES = [1].map((value) => add(value));\nfunction add(value: number): number {\n  return value + 1;\n}',
     // Used through another function that runs while the module loads:
     'const VALUE = double(1);\nfunction double(value: number): number {\n  return add(value) * 2;\n}\nfunction add(value: number): number {\n  return value + 1;\n}',
   ],
@@ -234,10 +243,26 @@ ruleTester.run('sort-declarations', sortDeclarations, {
       output: 'const A = 2; // Why A\nconst B = 1; // Why B',
     },
     {
-      // An arrow function that runs while the module loads can't move below:
-      code: 'const add = () => {\n  return 1;\n};\n\nconst VALUE = add();',
-      errors: [{ messageId: 'needsHoisting' }],
-      output: null,
+      // A function declaration moves above a constant that uses it while the module
+      // loads, so that it doesn't need hoisting:
+      code: 'const VALUE = add(1);\n\nfunction add(value: number): number {\n  return value + 1;\n}',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'function add(value: number): number {\n  return value + 1;\n}\n\nconst VALUE = add(1);',
+    },
+    {
+      // `Z` is used while `A_VALUE` loads, through `getValue()`:
+      code: 'const Z = 1;\nconst A_VALUE = getValue();\n\nconst getValue = (): number => {\n  return Z;\n};',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'const Z = 1;\n\nconst getValue = (): number => {\n  return Z;\n};\n\nconst A_VALUE = getValue();',
+    },
+    {
+      // `f()` is used while `A` loads, through `x`, so both join the constants:
+      code: 'const A = x + 1;\nconst B = 2;\n\nlet other = 0;\n\nconst x = f();\n\nconst f = () => {\n  return 1;\n};',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'const B = 2;\n\nconst f = () => {\n  return 1;\n};\n\nconst x = f();\n\nconst A = x + 1;\n\nlet other = 0;',
     },
     {
       code: 'type B = 1;\n\n/**\n * The first.\n */\ntype A = 2;',
@@ -248,15 +273,20 @@ ruleTester.run('sort-declarations', sortDeclarations, {
   valid: [
     'type A = 1;\n\nconst MAX = 1;\n\nlet count = 0;\n\nconst add = () => {};\n\nclass Item {}',
     'export const a = () => {};\nconst b = () => {};\nexport const c = () => {};',
-    // A constant before a function that it uses while the module loads:
-    'const VALUE = add(1);\n\nfunction add(value: number): number {\n  return value + 1;\n}',
+    // A function before a constant that uses it while the module loads:
+    'const add = () => {\n  return 1;\n};\n\nconst VALUE = add();',
+    // `style()` is used while `defaultTheme` loads, so it comes first:
+    'const style = () => {\n  return 1;\n};\n\nexport const defaultTheme = style();\n\nconst render = () => {};',
     // `SURFACES` is used while `COLORS` loads:
     'const SURFACES = 1;\nconst COLORS = SURFACES + 1;',
-    // `Z` is used while `A_VALUE` loads, through `getValue()`:
-    'const Z = 1;\nconst A_VALUE = getValue();\n\nfunction getValue(): number {\n  return Z;\n}',
-    // A class can't be hoisted, so it stays above a constant that uses it:
+    // A callback can run while the module loads, so what it uses comes first:
+    'const format = (value: number) => {\n  return value;\n};\n\nconst VALUES = [1].map((value) => format(value));',
+    // A function that's only used lazily stays with the functions:
+    'const HANDLERS = { add: () => add(1) };\n\nconst add = () => {};',
+    // A class stays above a constant that uses it while the module loads:
     'class Item {}\n\nconst ITEM = new Item();',
     // Types don't run, so they don't change the order:
+    'type Theme = ReturnType<typeof createTheme>;\n\nconst createTheme = () => {\n  return 1;\n};',
     'class A {\n  b?: B;\n}\nclass B {}',
     // Other local declarations keep the order that they run in:
     'const run = () => {\n  const startedAt = now();\n  const result = work();\n};',

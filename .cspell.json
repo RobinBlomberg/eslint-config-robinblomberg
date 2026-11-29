@@ -19,7 +19,6 @@
     "sonarjs",
     "spinbutton",
     "textnodes",
-    "treegrid",
-    "unhoisted"
+    "treegrid"
   ]
 }

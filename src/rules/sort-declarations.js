@@ -97,21 +97,11 @@ const rule = {
      * Reports the first declaration that isn't in its expected place, with a fix
      * that moves every declaration of the run, with its comments, into place.
      *
-     * The fix is left out when it would move a declaration after a declaration that
-     * uses it while the module loads, which only a function declaration survives,
-     * since it's hoisted.
-     *
      * @param {Declaration[]} declarations
      * @param {Declaration[]} expected
      * @param {'misplaced' | 'misplacedLocalFunction'} messageId
-     * @param {Map<Declaration, Set<Declaration>>} [dependencies]
      */
-    const reportMisplaced = (
-      declarations,
-      expected,
-      messageId,
-      dependencies = new Map(),
-    ) => {
+    const reportMisplaced = (declarations, expected, messageId) => {
       const index = expected.findIndex((declaration, position) => {
         return declaration !== declarations[position];
       });
@@ -123,33 +113,14 @@ const rule = {
         return;
       }
 
-      const unhoistedDependency = expected
-        .flatMap((declaration, position) => {
-          return [...(dependencies.get(declaration) ?? [])].filter(
-            (dependency) => {
-              return (
-                expected.indexOf(dependency) > position &&
-                dependency.node.type !== 'FunctionDeclaration' &&
-                dependency.node.type !== 'TSDeclareFunction'
-              );
-            },
-          );
-        })
-        .at(0);
-
       context.report({
         data: {
-          dependency: unhoistedDependency?.name ?? '',
           displaced: displaced.name,
           displacedGroup: GROUP_NAMES[displaced.group] ?? '',
           misplaced: misplaced.name,
           misplacedGroup: GROUP_NAMES[misplaced.group] ?? '',
         },
         fix: (fixer) => {
-          if (unhoistedDependency) {
-            return null;
-          }
-
           const pieces = getPieces(declarations);
           const [firstPiece] = pieces;
           const lastPiece = pieces.at(-1);
@@ -197,7 +168,7 @@ const rule = {
             replacement,
           );
         },
-        messageId: unhoistedDependency ? 'needsHoisting' : messageId,
+        messageId,
         node: misplaced.statement,
       });
     };
@@ -215,7 +186,6 @@ const rule = {
             declarations,
             getExpectedOrder(declarations, dependencies),
             'misplaced',
-            dependencies,
           );
         }
       },
@@ -230,11 +200,9 @@ const rule = {
     fixable: 'code',
     messages: {
       misplaced:
-        'Expected {{misplacedGroup}} `{{misplaced}}` before {{displacedGroup}} `{{displaced}}`. Sort declarations by group (types, constants, variables, functions, classes), then alphabetically, ignoring `export`. Only a declaration that another one in its group uses while the module loads may come out of alphabetical order.',
+        'Expected {{misplacedGroup}} `{{misplaced}}` before {{displacedGroup}} `{{displaced}}`. Sort declarations by group (types, constants, variables, functions, classes), then alphabetically, ignoring `export`. Only a declaration that another one uses while the module loads may come out of order, since it must come first.',
       misplacedLocalFunction:
         'Expected local function `{{misplaced}}` before `{{displaced}}`. Sort consecutive local function definitions alphabetically. Other local declarations keep the order they need to run in.',
-      needsHoisting:
-        'Expected {{misplacedGroup}} `{{misplaced}}` before {{displacedGroup}} `{{displaced}}`, but `{{dependency}}` is used while the module loads, before where it would be declared. Make `{{dependency}}` a function declaration, which is hoisted, and then sort the declarations.',
     },
     schema: [],
     type: 'suggestion',
@@ -247,9 +215,9 @@ const rule = {
 
 /**
  * Returns the declarations in their expected order: by group, then alphabetically,
- * except that a declaration comes after what it uses while the module loads. Only
- * functions don't count, since they're expected to be hoisted function
- * declarations, so that the groups take priority.
+ * except that a declaration comes after what it uses while the module loads, so
+ * that no function needs hoisting. What an earlier group uses joins that group,
+ * e.g. a function that a constant calls comes right before the constants.
  *
  * @param {Declaration[]} declarations
  * @param {Map<Declaration, Set<Declaration>>} dependencies
@@ -260,11 +228,26 @@ const getExpectedOrder = (declarations, dependencies) => {
   const sorted = [];
   const remaining = new Set(declarations);
 
+  const sortGroups = new Map(
+    declarations.map((declaration) => {
+      const userGroups = declarations
+        .filter((user) => {
+          return dependencies.get(user)?.has(declaration);
+        })
+        .map((user) => {
+          return user.group;
+        });
+
+      return [declaration, Math.min(declaration.group, ...userGroups)];
+    }),
+  );
+
   const compareDeclarations = (
     /** @type {Declaration} */ first,
     /** @type {Declaration} */ second,
   ) => {
     return (
+      (sortGroups.get(first) ?? 0) - (sortGroups.get(second) ?? 0) ||
       first.group - second.group ||
       compareNames(first.name, second.name) ||
       declarations.indexOf(first) - declarations.indexOf(second)
@@ -276,9 +259,7 @@ const getExpectedOrder = (declarations, dependencies) => {
       .filter((declaration) => {
         return [...(dependencies.get(declaration) ?? [])].every(
           (dependency) => {
-            return (
-              dependency.group === GROUPS.function || !remaining.has(dependency)
-            );
+            return !remaining.has(dependency);
           },
         );
       })
