@@ -258,11 +258,18 @@ ruleTester.run('sort-declarations', sortDeclarations, {
         'const Z = 1;\n\nconst getValue = (): number => {\n  return Z;\n};\n\nconst A_VALUE = getValue();',
     },
     {
-      // `f()` is used while `A` loads, through `x`, so both join the constants:
+      // `f()` is used while `A` loads, through `x`, so both come right before `A`:
       code: 'const A = x + 1;\nconst B = 2;\n\nlet other = 0;\n\nconst x = f();\n\nconst f = () => {\n  return 1;\n};',
       errors: [{ messageId: 'misplaced' }],
       output:
-        'const B = 2;\n\nconst f = () => {\n  return 1;\n};\n\nconst x = f();\n\nconst A = x + 1;\n\nlet other = 0;',
+        'const f = () => {\n  return 1;\n};\n\nconst x = f();\n\nconst A = x + 1;\nconst B = 2;\n\nlet other = 0;',
+    },
+    {
+      // Only what `B` uses moves, so `C` stays below `B`:
+      code: 'const C = 1;\nconst B = format();\n\nconst format = () => {\n  return 1;\n};',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'const format = () => {\n  return 1;\n};\n\nconst B = format();\nconst C = 1;',
     },
     {
       code: 'type B = 1;\n\n/**\n * The first.\n */\ntype A = 2;',
@@ -281,6 +288,8 @@ ruleTester.run('sort-declarations', sortDeclarations, {
     'const SURFACES = 1;\nconst COLORS = SURFACES + 1;',
     // A callback can run while the module loads, so what it uses comes first:
     'const format = (value: number) => {\n  return value;\n};\n\nconst VALUES = [1].map((value) => format(value));',
+    // Declarations that use each other, one of them lazily, keep the usual order:
+    'const makeA = () => {\n  return { b: () => B };\n};\nconst makeB = () => {\n  return { a: () => A };\n};\n\nconst A = makeA();\nconst B = makeB();',
     // A function that's only used lazily stays with the functions:
     'const HANDLERS = { add: () => add(1) };\n\nconst add = () => {};',
     // A class stays above a constant that uses it while the module loads:

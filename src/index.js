@@ -27,17 +27,6 @@ const INITIALISM_NAMING = {
 
 const IS_DEVELOPMENT = !process.env.CI && process.env.NODE_ENV !== 'production';
 
-/**
- * The names that perfectionist gives symbol keys, i.e. a constant's name, e.g.
- * `INSPECT_CUSTOM`, a name ending in `Symbol`, e.g. `compareSymbol`, or an
- * expression that isn't an identifier, e.g. `Symbol.iterator`.
- */
-const SYMBOL_NAME_PATTERNS = [
-  String.raw`^[A-Z][\dA-Z]*(?:_[\dA-Z]+)*$`,
-  'Symbol$',
-  String.raw`^(?![$A-Z_a-z][\w$]*$)`,
-];
-
 // A theme variable or derived value in an arbitrary Tailwind value, e.g.
 // `bg-(--color-surface)`, `bg-[var(--color-surface)]` or `p-[calc(...)]`:
 const TAILWIND_THEME_VALUE_REGEXP =
@@ -74,6 +63,17 @@ const RESTRICTED_SYNTAX = [
     selector:
       ':matches(ClassDeclaration, ClassExpression)[superClass.name=/^(?:Pure)?Component$/], :matches(ClassDeclaration, ClassExpression)[superClass.property.name=/^(?:Pure)?Component$/]',
   },
+];
+
+/**
+ * The names that perfectionist gives symbol keys, i.e. a constant's name, e.g.
+ * `INSPECT_CUSTOM`, a name ending in `Symbol`, e.g. `compareSymbol`, or an
+ * expression that isn't an identifier, e.g. `Symbol.iterator`.
+ */
+const SYMBOL_NAME_PATTERNS = [
+  String.raw`^[A-Z][\dA-Z]*(?:_[\dA-Z]+)*$`,
+  'Symbol$',
+  String.raw`^(?![$A-Z_a-z][\w$]*$)`,
 ];
 
 const error = 'error';

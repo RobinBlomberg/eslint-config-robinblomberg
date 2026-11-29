@@ -215,9 +215,9 @@ const rule = {
 
 /**
  * Returns the declarations in their expected order: by group, then alphabetically,
- * except that a declaration comes after what it uses while the module loads, so
- * that no function needs hoisting. What an earlier group uses joins that group,
- * e.g. a function that a constant calls comes right before the constants.
+ * except that what a declaration uses while the module loads comes right before
+ * it, so that no function needs hoisting. Declarations that use each other keep
+ * the usual order, since at least one of them can only use the other lazily.
  *
  * @param {Declaration[]} declarations
  * @param {Map<Declaration, Set<Declaration>>} dependencies
@@ -226,54 +226,41 @@ const rule = {
 const getExpectedOrder = (declarations, dependencies) => {
   /** @type {Declaration[]} */
   const sorted = [];
-  const remaining = new Set(declarations);
-
-  const sortGroups = new Map(
-    declarations.map((declaration) => {
-      const userGroups = declarations
-        .filter((user) => {
-          return dependencies.get(user)?.has(declaration);
-        })
-        .map((user) => {
-          return user.group;
-        });
-
-      return [declaration, Math.min(declaration.group, ...userGroups)];
-    }),
-  );
+  const visited = new Set();
 
   const compareDeclarations = (
     /** @type {Declaration} */ first,
     /** @type {Declaration} */ second,
   ) => {
     return (
-      (sortGroups.get(first) ?? 0) - (sortGroups.get(second) ?? 0) ||
       first.group - second.group ||
       compareNames(first.name, second.name) ||
       declarations.indexOf(first) - declarations.indexOf(second)
     );
   };
 
-  while (remaining.size > 0) {
-    const [ready] = [...remaining]
-      .filter((declaration) => {
-        return [...(dependencies.get(declaration) ?? [])].every(
-          (dependency) => {
-            return !remaining.has(dependency);
-          },
-        );
+  const visit = (/** @type {Declaration} */ declaration) => {
+    if (visited.has(declaration)) {
+      return;
+    }
+
+    visited.add(declaration);
+
+    const ownDependencies = [...(dependencies.get(declaration) ?? [])]
+      .filter((dependency) => {
+        return !dependencies.get(dependency)?.has(declaration);
       })
       .toSorted(compareDeclarations);
 
-    // A dependency cycle keeps the original order:
-    const next = ready ?? [...remaining][0];
-
-    if (!next) {
-      break;
+    for (const dependency of ownDependencies) {
+      visit(dependency);
     }
 
-    sorted.push(next);
-    remaining.delete(next);
+    sorted.push(declaration);
+  };
+
+  for (const declaration of declarations.toSorted(compareDeclarations)) {
+    visit(declaration);
   }
 
   return sorted;
