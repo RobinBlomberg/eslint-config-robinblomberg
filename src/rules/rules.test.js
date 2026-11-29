@@ -151,6 +151,51 @@ ruleTester.run('padding-lines', paddingLines, {
       output: "switch (value) {\n  case 'a':\n    run();\n\n    return;\n}",
     },
     {
+      code: "switch (value) {\n  case 'a': {\n    return 1;\n  }\n\n  case 'b': {\n    return 2;\n  }\n}",
+      errors: [{ line: 6, messageId: 'unexpectedBlankLine' }],
+      output:
+        "switch (value) {\n  case 'a': {\n    return 1;\n  }\n  case 'b': {\n    return 2;\n  }\n}",
+    },
+    {
+      // The comment after a case on its last line stays with it:
+      code: "switch (value) {\n  case 'a':\n    return 1; // First\n\n\n  // Second:\n  case 'b':\n    return 2;\n}",
+      errors: [{ line: 6, messageId: 'unexpectedBlankLine' }],
+      output:
+        "switch (value) {\n  case 'a':\n    return 1; // First\n  // Second:\n  case 'b':\n    return 2;\n}",
+    },
+    {
+      code: "switch (value) {\n  case 'a':\n    run();\n    // Note\n\n  case 'b':\n    return 2;\n}",
+      errors: [{ line: 6, messageId: 'unexpectedBlankLine' }],
+      output:
+        "switch (value) {\n  case 'a':\n    run();\n    // Note\n  case 'b':\n    return 2;\n}",
+    },
+    {
+      code: "switch (value) {\n  case 'a':\n    run();\n\n  // Second:\n\n  case 'b':\n    return 2;\n}",
+      errors: [
+        { line: 5, messageId: 'unexpectedBlankLine' },
+        { line: 7, messageId: 'unexpectedBlankLine' },
+      ],
+      output:
+        "switch (value) {\n  case 'a':\n    run();\n  // Second:\n  case 'b':\n    return 2;\n}",
+    },
+    {
+      code: "switch (value) {\n  case 'a':\n\n  case 'b':\n    return 2;\n}",
+      errors: [{ line: 4, messageId: 'unexpectedBlankLine' }],
+      output: "switch (value) {\n  case 'a':\n  case 'b':\n    return 2;\n}",
+    },
+    {
+      code: "switch (value) {\n  case 'a': {\n    return 1;\n  }\n\n  default: {\n    return 2;\n  }\n}",
+      errors: [{ line: 6, messageId: 'unexpectedBlankLine' }],
+      output:
+        "switch (value) {\n  case 'a': {\n    return 1;\n  }\n  default: {\n    return 2;\n  }\n}",
+    },
+    {
+      code: "switch (value) {\r\n  case 'a':\r\n    run();\r\n\r\n  case 'b':\r\n    return 2;\r\n}",
+      errors: [{ line: 5, messageId: 'unexpectedBlankLine' }],
+      output:
+        "switch (value) {\r\n  case 'a':\r\n    run();\r\n  case 'b':\r\n    return 2;\r\n}",
+    },
+    {
       code: 'run(); while (value) {}',
       errors: [{ messageId: 'missingBlankLine' }],
       output: 'run();\n\n while (value) {}',
@@ -162,6 +207,7 @@ ruleTester.run('padding-lines', paddingLines, {
     'const run = () => {\n  return 1;\n};',
     'const run = () => {\n  // First:\n  setUp();\n};',
     "switch (value) {\n  case 'a':\n    return 1;\n}",
+    "switch (value) {\n  case 'a':\n  case 'b': {\n    return 1;\n  }\n  default: {\n    return 2;\n  }\n}",
     'setUp();\n\n// First line\n// Second line\nrun();',
     'setUp(); // Prepares\nrun();',
     'const value = /** @type {number} */ (input);\nrun(value);',

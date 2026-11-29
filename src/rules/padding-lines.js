@@ -21,6 +21,52 @@ const rule = {
     const { sourceCode } = context;
 
     /**
+     * Checks that no blank line separates the cases of a `switch`.
+     *
+     * @param {any[]} cases
+     */
+    const checkCases = (cases) => {
+      for (const [index, previous] of cases.slice(0, -1).entries()) {
+        const { previousEnd } = getGap(previous);
+        const nextCase = cases[index + 1];
+
+        // Comments between the cases must not be separated by blank lines either:
+        const tokens = [
+          previousEnd,
+          ...sourceCode.getTokensBetween(previousEnd, nextCase, {
+            includeComments: true,
+          }),
+          sourceCode.getFirstToken(nextCase),
+        ];
+
+        for (const [tokenIndex, next] of tokens.slice(1).entries()) {
+          const before = tokens[tokenIndex];
+
+          if (next.loc.start.line - before.loc.end.line < 2) {
+            continue;
+          }
+
+          context.report({
+            fix: (fixer) => {
+              /** @type {[number, number]} */
+              const range = [before.range[1], next.range[0]];
+              const whitespace = sourceCode.text.slice(...range);
+
+              // Keeps the first line break, which can be `\r\n`, and the indent:
+              return fixer.replaceTextRange(
+                range,
+                whitespace.slice(0, whitespace.indexOf('\n') + 1) +
+                  whitespace.slice(whitespace.lastIndexOf('\n') + 1),
+              );
+            },
+            loc: next.loc,
+            messageId: 'unexpectedBlankLine',
+          });
+        }
+      }
+    };
+
+    /**
      * Checks that a blank line separates each pair of statements that needs one,
      * and that one is above each comment on its own line between statements.
      *
@@ -38,23 +84,8 @@ const rule = {
           continue;
         }
 
-        // A comment after the previous statement on its last line belongs to it:
-        const trailingComment = sourceCode
-          .getCommentsAfter(previous)
-          .findLast((comment) => {
-            return comment.loc?.start.line === previous.loc.end.line;
-          });
-
-        /** @type {any} */
-        const previousEnd = trailingComment ?? sourceCode.getLastToken(previous);
-
-        /** @type {any} */
-        const next = sourceCode.getTokenAfter(previousEnd, {
-          includeComments: true,
-        });
-
+        const { lineGap, next, previousEnd } = getGap(previous);
         const isComment = next.type === 'Block' || next.type === 'Line';
-        const lineGap = next.loc.start.line - previousEnd.loc.end.line;
 
         if (lineGap >= 2) {
           continue;
@@ -75,6 +106,34 @@ const rule = {
       }
     };
 
+    /**
+     * Returns where a node ends, including a comment after it on its last line,
+     * which belongs to it, and the token or comment after that.
+     *
+     * @param {any} node
+     */
+    const getGap = (node) => {
+      const trailingComment = sourceCode
+        .getCommentsAfter(node)
+        .findLast((comment) => {
+          return comment.loc?.start.line === node.loc.end.line;
+        });
+
+      /** @type {any} */
+      const previousEnd = trailingComment ?? sourceCode.getLastToken(node);
+
+      /** @type {any} */
+      const next = sourceCode.getTokenAfter(previousEnd, {
+        includeComments: true,
+      });
+
+      return {
+        lineGap: next.loc.start.line - previousEnd.loc.end.line,
+        next,
+        previousEnd,
+      };
+    };
+
     return {
       'BlockStatement, Program, StaticBlock, TSModuleBlock': (
         /** @type {any} */ node,
@@ -84,16 +143,21 @@ const rule = {
       SwitchCase: (/** @type {any} */ node) => {
         checkStatements(node.consequent);
       },
+      SwitchStatement: (/** @type {any} */ node) => {
+        checkCases(node.cases);
+      },
     };
   },
   meta: {
     docs: {
       description:
-        'Require blank lines around multiline statements, control statements and functions, and above `return`, `throw` and comments between statements.',
+        'Require blank lines around multiline statements, control statements and functions, and above `return`, `throw` and comments between statements, but not between the cases of a `switch`.',
     },
     fixable: 'whitespace',
     messages: {
       missingBlankLine: 'Add a blank line above this line.',
+      unexpectedBlankLine:
+        'Remove the blank line above this line. The cases of a `switch` stay together.',
     },
     schema: [],
     type: 'layout',

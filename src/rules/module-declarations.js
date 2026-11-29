@@ -64,19 +64,16 @@ export const getDeclaration = (statement) => {
         ? { group: GROUPS.class, name: node.id.name, node, statement }
         : undefined;
     }
-
     case 'FunctionDeclaration':
     case 'TSDeclareFunction': {
       return node.id && !node.declare
         ? { group: GROUPS.function, name: node.id.name, node, statement }
         : undefined;
     }
-
     case 'TSInterfaceDeclaration':
     case 'TSTypeAliasDeclaration': {
       return { group: GROUPS.type, name: node.id.name, node, statement };
     }
-
     case 'VariableDeclaration': {
       const [declarator] = node.declarations;
 
@@ -103,7 +100,6 @@ export const getDeclaration = (statement) => {
         statement,
       };
     }
-
     default: {
       return undefined;
     }
