@@ -374,6 +374,12 @@ ruleTester.run('sort-declarations', sortDeclarations, {
       output: 'let count = 0;\nlet Store = 1;',
     },
     {
+      // Classes come before functions:
+      code: 'const add = () => {};\n\nclass Item {}',
+      errors: [{ messageId: 'misplaced' }],
+      output: 'class Item {}\n\nconst add = () => {};',
+    },
+    {
       code: 'export const b = () => {};\nconst a = () => {};',
       errors: [{ messageId: 'misplaced' }],
       output: 'const a = () => {};\nexport const b = () => {};',
@@ -424,7 +430,9 @@ ruleTester.run('sort-declarations', sortDeclarations, {
     },
   ],
   valid: [
-    'type A = 1;\n\nconst MAX = 1;\n\nlet count = 0;\n\nconst add = () => {};\n\nclass Item {}',
+    'type A = 1;\n\nconst MAX = 1;\n\nlet count = 0;\n\nclass Item {}\n\nconst add = () => {};',
+    // A function stays above a class that uses it while the module loads:
+    'const add = () => {\n  return 1;\n};\n\nclass Item {\n  static VALUE = add();\n}',
     'export const a = () => {};\nconst b = () => {};\nexport const c = () => {};',
     'const createCardState = () => {};\nexport const App = () => {};\nconst Card = () => {};',
     // Names that start with `_` or `$` come first, and aren't capitalized:

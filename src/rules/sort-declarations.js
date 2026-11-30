@@ -195,12 +195,12 @@ const rule = {
   meta: {
     docs: {
       description:
-        'Sort top-level declarations by group (types, constants, variables, functions, classes), then alphabetically with capitalized names last, ignoring `export`, and consecutive local function definitions by name too.',
+        'Sort top-level declarations by group (types, constants, variables, classes, functions), then alphabetically with capitalized names last, ignoring `export`, and consecutive local function definitions by name too.',
     },
     fixable: 'code',
     messages: {
       misplaced:
-        'Expected {{misplacedGroup}} `{{misplaced}}` before {{displacedGroup}} `{{displaced}}`. Sort declarations by group (types, constants, variables, functions, classes), then alphabetically with capitalized names last, ignoring `export`. Only a declaration that another one uses while the module loads may come out of order, since it must come first.',
+        'Expected {{misplacedGroup}} `{{misplaced}}` before {{displacedGroup}} `{{displaced}}`. Sort declarations by group (types, constants, variables, classes, functions), then alphabetically with capitalized names last, ignoring `export`. Only a declaration that another one uses while the module loads may come out of order, since it must come first.',
       misplacedLocalFunction:
         'Expected local function `{{misplaced}}` before `{{displaced}}`. Sort consecutive local function definitions alphabetically, with capitalized names last. Other local declarations keep the order they need to run in.',
     },

@@ -15,8 +15,8 @@ export const GROUP_NAMES = [
   'type',
   'constant',
   'variable',
-  'function',
   'class',
+  'function',
 ];
 
 /**
@@ -32,9 +32,9 @@ export const GROUP_NAMES = [
  * The order of the top-level declaration groups.
  */
 export const GROUPS = {
-  class: 5,
+  class: 4,
   constant: 2,
-  function: 4,
+  function: 5,
   type: 1,
   variable: 3,
 };
