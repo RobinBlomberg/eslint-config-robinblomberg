@@ -646,18 +646,21 @@ const config = [
       'perfectionist/sort-exports': warn,
       'perfectionist/sort-heritage-clauses': warn,
       'perfectionist/sort-import-attributes': warn,
+      // Matches VS Code's `source.organizeImports` with the `unicode` collation, a
+      // case-insensitive `en` locale and the `inline` type order: packages before
+      // relative imports, side-effect imports sorted in, and a blank line, not a
+      // comment, starting a separately sorted group:
       'perfectionist/sort-imports': [
         warn,
         {
           groups: [
             ['builtin', 'external', 'internal', 'subpath', 'tsconfig-path'],
-            'parent',
-            'sibling',
-            'index',
-            ['side-effect', 'side-effect-style'],
-            'unknown',
+            // TypeScript also counts absolute paths, e.g. `/src/add`, as relative:
+            ['parent', 'sibling', 'index', 'unknown'],
           ],
-          newlinesBetween: 0,
+          partitionByComment: false,
+          partitionByNewLine: true,
+          sortSideEffects: true,
         },
       ],
       'perfectionist/sort-interfaces': warn,

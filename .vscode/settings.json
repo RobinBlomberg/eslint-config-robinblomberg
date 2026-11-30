@@ -24,6 +24,12 @@
   "files.eol": "\n",
   "files.insertFinalNewline": true,
   "files.trimTrailingWhitespace": true,
+  "js/ts.preferences.organizeImports": {
+    "caseSensitivity": "caseInsensitive",
+    "locale": "en",
+    "typeOrder": "inline",
+    "unicodeCollation": "unicode"
+  },
   "js/ts.preferences.preferTypeOnlyAutoImports": true,
   "js/ts.tsdk.path": "node_modules/typescript/lib",
   "tailwindCSS.classFunctions": ["twMerge"]

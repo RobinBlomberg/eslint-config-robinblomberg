@@ -110,20 +110,38 @@ assert.deepEqual(
   ],
 );
 
-// Packages come first, then parent, sibling and side-effect imports:
+// Imports are sorted like VS Code's `source.organizeImports`: packages before
+// relative imports, with side-effect imports sorted in, and a blank line starting a
+// separately sorted group:
 assert.deepEqual(
   await getMessages(
     [
       "import { compare } from '@q0/lib';",
       "import { join } from 'node:path';",
       "import type { ReactElement } from 'react';",
+      "import 'reflect-metadata';",
       "import { add } from '../add';",
-      "import { subtract } from './subtract';",
       "import './styles.css';",
+      "import { subtract } from './subtract';",
+      '',
+      "import { multiply } from './multiply';",
     ].join('\n'),
     'perfectionist/sort-imports',
   ),
   [],
+);
+
+// Unlike a blank line, a comment doesn't start a group, as in `organizeImports`:
+assert.deepEqual(
+  await getMessages(
+    [
+      "import { subtract } from './subtract';",
+      '// Arithmetic:',
+      "import { add } from './add';",
+    ].join('\n'),
+    'perfectionist/sort-imports',
+  ),
+  ['Expected "./add" to come before "./subtract".'],
 );
 
 // Comments start groups that are sorted on their own:
