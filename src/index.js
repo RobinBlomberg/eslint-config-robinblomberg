@@ -648,8 +648,8 @@ const config = [
       'perfectionist/sort-import-attributes': warn,
       // Matches VS Code's `source.organizeImports` with the `unicode` collation, a
       // case-insensitive `en` locale and the `inline` type order: packages before
-      // relative imports, side-effect imports sorted in, and a blank line, not a
-      // comment, starting a separately sorted group:
+      // relative imports, side-effect imports sorted in, and a blank line or a
+      // comment on its own line starting a separately sorted group:
       'perfectionist/sort-imports': [
         warn,
         {
@@ -658,7 +658,6 @@ const config = [
             // TypeScript also counts absolute paths, e.g. `/src/add`, as relative:
             ['parent', 'sibling', 'index', 'unknown'],
           ],
-          partitionByComment: false,
           partitionByNewLine: true,
           sortSideEffects: true,
         },

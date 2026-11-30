@@ -131,12 +131,24 @@ assert.deepEqual(
   [],
 );
 
-// Unlike a blank line, a comment doesn't start a group, as in `organizeImports`:
+// A comment on its own line starts a group too, as in `organizeImports`:
 assert.deepEqual(
   await getMessages(
     [
       "import { subtract } from './subtract';",
       '// Arithmetic:',
+      "import { add } from './add';",
+    ].join('\n'),
+    'perfectionist/sort-imports',
+  ),
+  [],
+);
+
+// A comment at the end of a line doesn't start a group, as in `organizeImports`:
+assert.deepEqual(
+  await getMessages(
+    [
+      "import { subtract } from './subtract'; // Arithmetic",
       "import { add } from './add';",
     ].join('\n'),
     'perfectionist/sort-imports',

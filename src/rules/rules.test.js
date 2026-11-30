@@ -388,6 +388,11 @@ ruleTester.run('sort-tests', sortTests, {
       code: "describe('a', () => {\n  it('should b', () => {});\n  it('should a', () => {});\n});",
       errors: [{ messageId: 'unsorted' }],
     },
+    {
+      // Capitalized titles come last:
+      code: "describe('App', () => {});\ndescribe('createCardState', () => {});",
+      errors: [{ messageId: 'unsorted' }],
+    },
   ],
   valid: [
     "describe('a', () => {\n  it('should a', () => {});\n  it('should b', () => {});\n});",

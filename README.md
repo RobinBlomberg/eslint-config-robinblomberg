@@ -50,3 +50,26 @@ Within the settings menu, search for eslint. In the results, you will see a chec
 ![VS Code Settings](./docs/images/mycmb9lgf1joqvp6r9jq.png)
 
 Now, save your JavaScript file. You should see some changes, including fewer squiggles.
+
+## Organizing imports
+
+Imports are sorted like VS Code's **Organize Imports**, but only with the following settings. Add them to **.vscode/settings.json**, or VS Code and ESLint will keep undoing each other's order:
+
+```json
+{
+  "js/ts.preferences.organizeImports": {
+    "caseSensitivity": "caseInsensitive",
+    "locale": "en",
+    "typeOrder": "inline",
+    "unicodeCollation": "unicode"
+  }
+}
+```
+
+A blank line or a comment on its own line starts a group that's sorted on its own. Side-effect imports are sorted too, which changes the order they run in, so separate those that must run first, e.g. a stylesheet that later ones override:
+
+```js
+import './reset.css';
+
+import './app.css';
+```
