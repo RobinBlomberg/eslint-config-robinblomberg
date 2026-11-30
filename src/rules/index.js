@@ -1,4 +1,5 @@
 import commentStyle from './comment-style.js';
+import descriptiveValueNames from './descriptive-value-names.js';
 import paddingLines from './padding-lines.js';
 import preferArrowFunctions from './prefer-arrow-functions.js';
 import sortDeclarations from './sort-declarations.js';
@@ -16,6 +17,7 @@ const plugin = {
   },
   rules: {
     'comment-style': commentStyle,
+    'descriptive-value-names': descriptiveValueNames,
     'padding-lines': paddingLines,
     'prefer-arrow-functions': preferArrowFunctions,
     'sort-declarations': sortDeclarations,

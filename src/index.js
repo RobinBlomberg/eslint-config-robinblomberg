@@ -712,6 +712,7 @@ const config = [
       'require-yield': warn,
       'rest-spread-spacing': [warn, 'never'],
       'robinblomberg/comment-style': warn,
+      'robinblomberg/descriptive-value-names': warn,
       'robinblomberg/padding-lines': warn,
       'robinblomberg/prefer-arrow-functions': warn,
       'robinblomberg/sort-declarations': warn,

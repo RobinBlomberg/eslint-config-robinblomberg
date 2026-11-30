@@ -1,6 +1,7 @@
 import typescriptEslintParser from '@typescript-eslint/parser';
 import { RuleTester } from 'eslint';
 import commentStyle from './comment-style.js';
+import descriptiveValueNames from './descriptive-value-names.js';
 import paddingLines from './padding-lines.js';
 import preferArrowFunctions from './prefer-arrow-functions.js';
 import sortDeclarations from './sort-declarations.js';
@@ -80,6 +81,39 @@ ruleTester.run('comment-style', commentStyle, {
     '// Calls `run()` first:\nrun();',
     '// Turns -> into an arrow:\nrun();',
     '/**\n * @example\n * ```ts\n * run();\n * ```\n */\nconst value = 1;',
+  ],
+});
+
+ruleTester.run('descriptive-value-names', descriptiveValueNames, {
+  invalid: [
+    {
+      code: 'const POINT = /^Point\\((\\S+) (\\S+)\\)$/;',
+      errors: [{ data: { name: 'POINT' }, messageId: 'regExpName' }],
+    },
+    {
+      code: "const pattern = new RegExp('a+');",
+      errors: [{ data: { name: 'pattern' }, messageId: 'regExpName' }],
+    },
+    {
+      code: "const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';",
+      errors: [{ data: { name: 'WIKIDATA_API' }, messageId: 'urlName' }],
+    },
+    {
+      code: 'const endpoint = `http://localhost:${port}/`;',
+      errors: [{ data: { name: 'endpoint' }, messageId: 'urlName' }],
+    },
+  ],
+  valid: [
+    'const POINT_REGEXP = /^Point/;',
+    'const pointRegExp = /^Point/;',
+    'const regExp = /a/;',
+    "const WIKIDATA_API_URL = 'https://www.wikidata.org/w/api.php';",
+    "const apiURL = 'https://example.com/';",
+    'const url = `https://${host}/`;',
+    // Not a URL on its own:
+    "const COMMONS_HOST = 'commons.wikimedia.org';",
+    // Destructuring names come from the source:
+    'const { pattern } = /a/;',
   ],
 });
 
