@@ -380,6 +380,35 @@ ruleTester.run('sort-declarations', sortDeclarations, {
       output: 'class Item {}\n\nconst add = () => {};',
     },
     {
+      // A function moves above a class that uses it while the module loads:
+      code: 'class Item {\n  static {\n    register(this);\n  }\n}\n\nconst register = (value: unknown) => {};',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'const register = (value: unknown) => {};\n\nclass Item {\n  static {\n    register(this);\n  }\n}',
+    },
+    {
+      code: 'class Item extends createBase() {}\n\nconst createBase = () => {\n  return class {};\n};',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'const createBase = () => {\n  return class {};\n};\n\nclass Item extends createBase() {}',
+    },
+    {
+      code: "class Item {\n  [getKey()]() {}\n}\n\nconst getKey = () => {\n  return 'key';\n};",
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        "const getKey = () => {\n  return 'key';\n};\n\nclass Item {\n  [getKey()]() {}\n}",
+    },
+    {
+      code: '@register\nclass Item {}\n\nconst register = (value: unknown) => {};',
+      errors: [{ messageId: 'misplaced' }],
+      output: 'const register = (value: unknown) => {};\n\n@register\nclass Item {}',
+    },
+    {
+      code: 'class Item {\n  @log\n  run() {}\n}\n\nconst log = (value: unknown) => {};',
+      errors: [{ messageId: 'misplaced' }],
+      output: 'const log = (value: unknown) => {};\n\nclass Item {\n  @log\n  run() {}\n}',
+    },
+    {
       code: 'export const b = () => {};\nconst a = () => {};',
       errors: [{ messageId: 'misplaced' }],
       output: 'const a = () => {};\nexport const b = () => {};',
