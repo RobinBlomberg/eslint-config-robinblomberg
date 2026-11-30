@@ -53,11 +53,11 @@ const rule = {
   meta: {
     docs: {
       description:
-        'Sort sibling `describe()`, `it()` and `test()` blocks alphabetically by title.',
+        'Sort sibling `describe()`, `it()` and `test()` blocks alphabetically by title, with capitalized titles last.',
     },
     messages: {
       unsorted:
-        'Sort tests alphabetically: "{{title}}" should come before "{{previous}}".',
+        'Sort tests alphabetically, with capitalized titles last: "{{title}}" should come before "{{previous}}".',
     },
     schema: [],
     type: 'suggestion',

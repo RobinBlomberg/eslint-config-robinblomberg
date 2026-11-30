@@ -274,6 +274,28 @@ ruleTester.run('sort-declarations', sortDeclarations, {
         'const run = () => {\n  const a = () => {};\n  const b = () => {};\n};',
     },
     {
+      code: 'const run = () => {\n  const Item = () => {};\n  const handleClick = () => {};\n};',
+      errors: [{ messageId: 'misplacedLocalFunction' }],
+      output:
+        'const run = () => {\n  const handleClick = () => {};\n  const Item = () => {};\n};',
+    },
+    {
+      // Capitalized names come after other names, e.g. components after helpers:
+      code: 'export const App = () => {};\nconst createCardState = () => {};',
+      errors: [{ messageId: 'misplaced' }],
+      output: 'const createCardState = () => {};\nexport const App = () => {};',
+    },
+    {
+      code: 'const add = () => {};\nconst _reset = () => {};',
+      errors: [{ messageId: 'misplaced' }],
+      output: 'const _reset = () => {};\nconst add = () => {};',
+    },
+    {
+      code: 'let Store = 1;\nlet count = 0;',
+      errors: [{ messageId: 'misplaced' }],
+      output: 'let count = 0;\nlet Store = 1;',
+    },
+    {
       code: 'export const b = () => {};\nconst a = () => {};',
       errors: [{ messageId: 'misplaced' }],
       output: 'const a = () => {};\nexport const b = () => {};',
@@ -326,6 +348,8 @@ ruleTester.run('sort-declarations', sortDeclarations, {
   valid: [
     'type A = 1;\n\nconst MAX = 1;\n\nlet count = 0;\n\nconst add = () => {};\n\nclass Item {}',
     'export const a = () => {};\nconst b = () => {};\nexport const c = () => {};',
+    'const createCardState = () => {};\nexport const App = () => {};\nconst Card = () => {};',
+    'const _App = () => {};\nconst add = () => {};\nconst App = () => {};',
     // A function before a constant that uses it while the module loads:
     'const add = () => {\n  return 1;\n};\n\nconst VALUE = add();',
     // `style()` is used while `defaultTheme` loads, so it comes first:
@@ -360,6 +384,7 @@ ruleTester.run('sort-tests', sortTests, {
   valid: [
     "describe('a', () => {\n  it('should a', () => {});\n  it('should b', () => {});\n});",
     "describe('b', () => {});\nconst value = 1;\ndescribe('a', () => {});",
+    "describe('createCardState', () => {});\ndescribe('App', () => {});",
   ],
 });
 

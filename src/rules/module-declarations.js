@@ -35,14 +35,20 @@ export const GROUPS = {
 
 /**
  * Compares names case-insensitively in the `en-US` locale, like the
- * `perfectionist` rules with the shared settings of this config.
+ * `perfectionist` rules with the shared settings of this config, except that names
+ * that start with an uppercase letter, e.g. components and classes, come last, e.g.
+ * `createCardState` before `App`. A name that starts with `_` or `$` isn't
+ * capitalized, so it comes first, e.g. `_App` before `add`.
  *
  * @param {string} first
  * @param {string} second
  * @return {number}
  */
 export const compareNames = (first, second) => {
-  return first.toLowerCase().localeCompare(second.toLowerCase(), 'en-US');
+  return (
+    Number(isCapitalized(first)) - Number(isCapitalized(second)) ||
+    first.toLowerCase().localeCompare(second.toLowerCase(), 'en-US')
+  );
 };
 
 /**
@@ -239,6 +245,16 @@ export const getModuleVariable = (sourceCode, name) => {
     }) ?? globalScope;
 
   return moduleScope?.set.get(name);
+};
+
+/**
+ * Returns whether a name starts with an uppercase letter.
+ *
+ * @param {string} name
+ * @return {boolean}
+ */
+const isCapitalized = (name) => {
+  return /^\p{Lu}/u.test(name);
 };
 
 /**
