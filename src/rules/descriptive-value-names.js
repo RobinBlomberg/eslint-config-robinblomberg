@@ -1,11 +1,14 @@
-// A name for a regular expression, e.g. `regExp`, `POINT_REGEXP` or `pointRegExp`:
-const REGEXP_NAME_REGEXP = /(?:^regExp|RegExp|REGEXP)$/;
+import { CONSTANT_NAME_REGEXP } from './module-declarations.js';
 
-// A name for a URL, e.g. `url`, `API_URL` or `apiURL`:
-const URL_NAME_REGEXP = /(?:^url|URL)$/;
+// A name for a regular expression, e.g. `regExp`, `POINT_REGEXP` or `pointRegExp2`:
+const REGEXP_NAME_REGEXP = /(?:^regExp|RegExp|REGEXP)\d*$/;
 
-// An absolute HTTP(S) URL, e.g. `https://example.com/`:
-const URL_REGEXP = /^https?:\/\//;
+// A name for a URL, e.g. `url`, `API_URL`, `apiURL`, `origin` or `SCHEMA_URI`:
+const URL_NAME_REGEXP =
+  /(?:^(?:href|origin|uri|url)|Href|HREF|Origin|ORIGIN|URI|URL)\d*$/;
+
+// An absolute HTTP(S) URL on its own, e.g. `https://example.com/`:
+const URL_REGEXP = /^https?:\/\/\S+$/;
 
 /**
  * @type {import('eslint').Rule.RuleModule}
@@ -22,20 +25,24 @@ const rule = {
 
         if (isRegExp(node.init) && !REGEXP_NAME_REGEXP.test(name)) {
           context.report({
-            data: { name },
+            data: { name, suggestion: addSuffix(name, 'REGEXP', 'RegExp') },
             messageId: 'regExpName',
             node: node.id,
           });
         }
 
-        const startText = getStartText(node.init);
+        const text = getText(node.init);
 
         if (
-          startText !== undefined &&
-          URL_REGEXP.test(startText) &&
+          text !== undefined &&
+          URL_REGEXP.test(text) &&
           !URL_NAME_REGEXP.test(name)
         ) {
-          context.report({ data: { name }, messageId: 'urlName', node: node.id });
+          context.report({
+            data: { name, suggestion: addSuffix(name, 'URL', 'URL') },
+            messageId: 'urlName',
+            node: node.id,
+          });
         }
       },
     };
@@ -47,9 +54,9 @@ const rule = {
     },
     messages: {
       regExpName:
-        'Name `{{name}}` after what it is, ending with `REGEXP` or `RegExp`, e.g. `POINT_REGEXP` or `pointRegExp`.',
+        'Name `{{name}}` after what it is, ending with `REGEXP` or `RegExp`, e.g. `{{suggestion}}`.',
       urlName:
-        'Name `{{name}}` after what it is, ending with `URL`, e.g. `WIKIDATA_API_URL` or `apiURL`.',
+        'Name `{{name}}` after what it is, ending with `URL`, e.g. `{{suggestion}}`.',
     },
     schema: [],
     type: 'suggestion',
@@ -57,19 +64,38 @@ const rule = {
 };
 
 /**
- * Returns the text that a string or template literal starts with, if the node is
- * one.
+ * Returns the name with a suffix in its case, e.g. `API_URL` for `API` and `apiURL`
+ * for `api`.
+ *
+ * @param {string} name
+ * @param {string} constantSuffix
+ * @param {string} suffix
+ * @return {string}
+ */
+const addSuffix = (name, constantSuffix, suffix) => {
+  return CONSTANT_NAME_REGEXP.test(name)
+    ? `${name}_${constantSuffix}`
+    : `${name}${suffix}`;
+};
+
+/**
+ * Returns the text of a string or template literal, if the node is one, with `x`
+ * in place of each expression.
  *
  * @param {any} node
  * @return {string | undefined}
  */
-const getStartText = (node) => {
+const getText = (node) => {
   if (node?.type === 'Literal' && typeof node.value === 'string') {
     return node.value;
   }
 
   return node?.type === 'TemplateLiteral'
-    ? node.quasis[0]?.value.cooked
+    ? node.quasis
+        .map((/** @type {any} */ quasi) => {
+          return quasi.value.cooked;
+        })
+        .join('x')
     : undefined;
 };
 

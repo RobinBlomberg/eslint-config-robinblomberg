@@ -88,30 +88,68 @@ ruleTester.run('descriptive-value-names', descriptiveValueNames, {
   invalid: [
     {
       code: 'const POINT = /^Point\\((\\S+) (\\S+)\\)$/;',
-      errors: [{ data: { name: 'POINT' }, messageId: 'regExpName' }],
+      errors: [
+        {
+          data: { name: 'POINT', suggestion: 'POINT_REGEXP' },
+          messageId: 'regExpName',
+        },
+      ],
     },
     {
       code: "const pattern = new RegExp('a+');",
-      errors: [{ data: { name: 'pattern' }, messageId: 'regExpName' }],
+      errors: [
+        {
+          data: { name: 'pattern', suggestion: 'patternRegExp' },
+          messageId: 'regExpName',
+        },
+      ],
+    },
+    {
+      code: "const pattern = RegExp('a+');",
+      errors: [
+        {
+          data: { name: 'pattern', suggestion: 'patternRegExp' },
+          messageId: 'regExpName',
+        },
+      ],
     },
     {
       code: "const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';",
-      errors: [{ data: { name: 'WIKIDATA_API' }, messageId: 'urlName' }],
+      errors: [
+        {
+          data: { name: 'WIKIDATA_API', suggestion: 'WIKIDATA_API_URL' },
+          messageId: 'urlName',
+        },
+      ],
     },
     {
       code: 'const endpoint = `http://localhost:${port}/`;',
-      errors: [{ data: { name: 'endpoint' }, messageId: 'urlName' }],
+      errors: [
+        {
+          data: { name: 'endpoint', suggestion: 'endpointURL' },
+          messageId: 'urlName',
+        },
+      ],
     },
   ],
   valid: [
     'const POINT_REGEXP = /^Point/;',
     'const pointRegExp = /^Point/;',
     'const regExp = /a/;',
+    'const regExp2 = /a/;',
     "const WIKIDATA_API_URL = 'https://www.wikidata.org/w/api.php';",
     "const apiURL = 'https://example.com/';",
+    "const fallbackURL2 = 'https://example.com/';",
     'const url = `https://${host}/`;',
+    // Standard names for URLs:
+    "const href = 'https://example.com/a';",
+    "const origin = 'https://example.com';",
+    "const SCHEMA_URI = 'https://json-schema.org/draft/2020-12/schema';",
+    "const SITE_ORIGIN = 'https://example.com';",
     // Not a URL on its own:
     "const COMMONS_HOST = 'commons.wikimedia.org';",
+    "const message = 'https://example.com is down';",
+    'const message = `https://${host} returned ${status}`;',
     // Destructuring names come from the source:
     'const { pattern } = /a/;',
   ],

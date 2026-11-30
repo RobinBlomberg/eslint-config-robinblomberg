@@ -1377,6 +1377,8 @@ const config = [
         },
       ],
       'no-sparse-arrays': off,
+      // Test values are named for their role, e.g. `input` or `expected`:
+      'robinblomberg/descriptive-value-names': off,
       'robinblomberg/test-imports-source': warn,
       'sonarjs/no-duplicate-string': off,
       'sort-keys': off,

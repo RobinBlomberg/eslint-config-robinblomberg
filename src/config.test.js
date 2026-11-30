@@ -365,3 +365,24 @@ assert.deepEqual(
     'The variable `cfg` should be named `config`. A more descriptive name will do too.',
   ],
 );
+
+// Test values are named for their role, so their names don't need to say what they
+// are:
+assert.deepEqual(
+  await getMessages(
+    "export const expected = 'https://example.com/';",
+    'robinblomberg/descriptive-value-names',
+    'example.test.ts',
+  ),
+  [],
+);
+
+assert.deepEqual(
+  await getMessages(
+    "export const EXPECTED = 'https://example.com/';",
+    'robinblomberg/descriptive-value-names',
+  ),
+  [
+    'Name `EXPECTED` after what it is, ending with `URL`, e.g. `EXPECTED_URL`.',
+  ],
+);
