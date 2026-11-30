@@ -92,6 +92,24 @@ assert.deepEqual(
   ],
 );
 
+// A constant that starts with `_` or `$` is a symbol key too:
+assert.deepEqual(
+  await getMessages(
+    [
+      'export class Example {',
+      '  add(): void {}',
+      '  [_INSPECT](): string {',
+      "    return '';",
+      '  }',
+      '}',
+    ].join('\n'),
+    'perfectionist/sort-classes',
+  ),
+  [
+    'Expected "_INSPECT" (symbol-methods) to come before "add" (public-methods).',
+  ],
+);
+
 // Packages come first, then parent, sibling and side-effect imports:
 assert.deepEqual(
   await getMessages(
@@ -153,18 +171,19 @@ assert.deepEqual(
   ['Expected "string" (unknown) to come before "null" (nullish).'],
 );
 
-// Identifiers don't end in `_`:
+// Identifiers don't end in `_`, except constants, e.g. `__DEV__`:
 assert.deepEqual(
   await getMessages(
     [
       'export const MAX_COUNT = 1;',
+      'export const __DEV__ = true;',
       'export const _private = 2;',
       'export const index_ = 3;',
     ].join('\n'),
     'id-match',
   ),
   [
-    "Identifier 'index_' does not match the pattern '^[$_]$|^[$_]?[_A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$'.",
+    String.raw`Identifier 'index_' does not match the pattern '^[$_]$|^[$_]?[_A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$|^[$_]*[A-Z][\dA-Z_]*$'.`,
   ],
 );
 
@@ -288,6 +307,9 @@ assert.deepEqual(
     [
       'export const maxCount = 1;',
       'export const MAX_COUNT = 2;',
+      'export const _MIN_COUNT = 0;',
+      'export const __DEV__ = true;',
+      "export const $_PREFIX = '$';",
       'export const ITEMS = [1];',
       'export const { a, b } = { a: 1, b: 2 };',
       'export const createCuid2 = () => {',

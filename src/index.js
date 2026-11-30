@@ -16,6 +16,7 @@ import storybookPlugin from 'eslint-plugin-storybook';
 import unicornPlugin from 'eslint-plugin-unicorn';
 import globals from 'globals';
 import robinblombergPlugin from './rules/index.js';
+import { CONSTANT_NAME_REGEXP } from './rules/module-declarations.js';
 
 // Initialisms are written in capitals, like `JSON.parse()` and `innerHTML`, but a
 // library's own spelling wins, e.g. `Cuid2`:
@@ -71,7 +72,7 @@ const RESTRICTED_SYNTAX = [
  * expression that isn't an identifier, e.g. `Symbol.iterator`.
  */
 const SYMBOL_NAME_PATTERNS = [
-  String.raw`^[A-Z][\dA-Z]*(?:_[\dA-Z]+)*$`,
+  CONSTANT_NAME_REGEXP.source,
   'Symbol$',
   String.raw`^(?![$A-Z_a-z][\w$]*$)`,
 ];
@@ -176,10 +177,10 @@ const config = [
         { exceptions: ['_', '$', 'x', 'y', 'z'], min: 2, properties: 'never' },
       ],
       // No trailing `_`, which e.g. `unicorn/prevent-abbreviations` adds to avoid a
-      // clash, as in `index_`:
+      // clash, as in `index_`, except in constants, e.g. `__DEV__`:
       'id-match': [
         warn,
-        '^[$_]$|^[$_]?[_A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$',
+        `^[$_]$|^[$_]?[_A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$|${CONSTANT_NAME_REGEXP.source}`,
       ],
       'implicit-arrow-linebreak': [off, 'beside'],
       'import/consistent-type-specifier-style': [warn, 'prefer-top-level'],
@@ -1081,8 +1082,10 @@ const config = [
         {
           custom: INITIALISM_NAMING,
           format: ['UPPER_CASE'],
+          leadingUnderscore: 'allowSingleOrDouble',
           modifiers: ['const', 'global'],
           selector: 'variable',
+          trailingUnderscore: 'allowSingleOrDouble',
           types: ['array', 'boolean', 'number', 'string'],
         },
         // Destructured names come from elsewhere, e.g. `const { env } = process`:

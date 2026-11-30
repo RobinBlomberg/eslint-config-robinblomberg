@@ -1,3 +1,9 @@
+/**
+ * A constant's name in `SNAKE_CASE`, which can start with `_` or `$`, e.g. `MAX`,
+ * `_MAX` or `__DEV__`.
+ */
+export const CONSTANT_NAME_REGEXP = /^[$_]*[A-Z][\dA-Z_]*$/;
+
 const FUNCTION_TYPES = new Set([
   'ArrowFunctionExpression',
   'FunctionDeclaration',
@@ -97,7 +103,8 @@ export const getDeclaration = (statement) => {
         return { group: GROUPS.function, name, node, statement };
       }
 
-      const isConstant = node.kind === 'const' && /^[A-Z][\dA-Z_]*$/.test(name);
+      const isConstant =
+        node.kind === 'const' && CONSTANT_NAME_REGEXP.test(name);
 
       return {
         group: isConstant ? GROUPS.constant : GROUPS.variable,

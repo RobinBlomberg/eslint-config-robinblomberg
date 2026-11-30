@@ -291,6 +291,12 @@ ruleTester.run('sort-declarations', sortDeclarations, {
       output: 'const _reset = () => {};\nconst add = () => {};',
     },
     {
+      // A constant can start with `_` or `$`:
+      code: 'let count = 0;\n\nconst _MAX = 1;',
+      errors: [{ messageId: 'misplaced' }],
+      output: 'const _MAX = 1;\n\nlet count = 0;',
+    },
+    {
       code: 'let Store = 1;\nlet count = 0;',
       errors: [{ messageId: 'misplaced' }],
       output: 'let count = 0;\nlet Store = 1;',
@@ -349,6 +355,8 @@ ruleTester.run('sort-declarations', sortDeclarations, {
     'type A = 1;\n\nconst MAX = 1;\n\nlet count = 0;\n\nconst add = () => {};\n\nclass Item {}',
     'export const a = () => {};\nconst b = () => {};\nexport const c = () => {};',
     'const createCardState = () => {};\nexport const App = () => {};\nconst Card = () => {};',
+    // Names that start with `_` or `$` come first, and aren't capitalized:
+    'type _TypeC = 1;\ntype TypeA = 1;\ntype TypeB = 1;\n\nconst _VARIABLE_K = 1;\nconst VARIABLE_I = 1;\nconst VARIABLE_J = 1;\n\nconst _ = 1;\nconst _variableF = 1;\nconst _variableG = 1;\nconst $ = 1;\nconst $variableE = 1;\nconst variableC = 1;\nconst variableD = 1;\n\nconst _VariableA = () => {};\nconst VariableA = () => {};',
     'const _App = () => {};\nconst add = () => {};\nconst App = () => {};',
     // A function before a constant that uses it while the module loads:
     'const add = () => {\n  return 1;\n};\n\nconst VALUE = add();',
