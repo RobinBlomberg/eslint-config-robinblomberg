@@ -401,12 +401,14 @@ ruleTester.run('sort-declarations', sortDeclarations, {
     {
       code: '@register\nclass Item {}\n\nconst register = (value: unknown) => {};',
       errors: [{ messageId: 'misplaced' }],
-      output: 'const register = (value: unknown) => {};\n\n@register\nclass Item {}',
+      output:
+        'const register = (value: unknown) => {};\n\n@register\nclass Item {}',
     },
     {
       code: 'class Item {\n  @log\n  run() {}\n}\n\nconst log = (value: unknown) => {};',
       errors: [{ messageId: 'misplaced' }],
-      output: 'const log = (value: unknown) => {};\n\nclass Item {\n  @log\n  run() {}\n}',
+      output:
+        'const log = (value: unknown) => {};\n\nclass Item {\n  @log\n  run() {}\n}',
     },
     {
       code: 'export const b = () => {};\nconst a = () => {};',
@@ -496,11 +498,56 @@ ruleTester.run('sort-tests', sortTests, {
     {
       code: "describe('a', () => {\n  it('should b', () => {});\n  it('should a', () => {});\n});",
       errors: [{ messageId: 'unsorted' }],
+      output:
+        "describe('a', () => {\n  it('should a', () => {});\n  it('should b', () => {});\n});",
     },
     {
       // Capitalized titles come last:
       code: "describe('App', () => {});\ndescribe('createCardState', () => {});",
       errors: [{ messageId: 'unsorted' }],
+      output:
+        "describe('createCardState', () => {});\ndescribe('App', () => {});",
+    },
+    {
+      // Sorts the whole run at once, even past the first misplaced test:
+      code: "it('c', () => {});\nit('a', () => {});\nit('b', () => {});",
+      errors: [{ messageId: 'unsorted' }],
+      output: "it('a', () => {});\nit('b', () => {});\nit('c', () => {});",
+    },
+    {
+      // Moves the tests with their comments and keeps the blank lines:
+      code: "describe('a', () => {\n  it('should b', () => {\n    run();\n  }); // Trailing b\n\n  // Leading a:\n  it('should a', () => {\n    run();\n  });\n});",
+      errors: [{ messageId: 'unsorted' }],
+      output:
+        "describe('a', () => {\n  // Leading a:\n  it('should a', () => {\n    run();\n  });\n\n  it('should b', () => {\n    run();\n  }); // Trailing b\n});",
+    },
+    {
+      // Leaves comments on the line of the code before the run in place:
+      code: "describe('a', () => { // Header\n  it('should b', () => {});\n  it('should a', () => {});\n});",
+      errors: [{ messageId: 'unsorted' }],
+      output:
+        "describe('a', () => { // Header\n  it('should a', () => {});\n  it('should b', () => {});\n});",
+    },
+    {
+      code: "beforeEach(() => {}); // Setup\nit('b', () => {});\nit('a', () => {});",
+      errors: [{ messageId: 'unsorted' }],
+      output:
+        "beforeEach(() => {}); // Setup\nit('a', () => {});\nit('b', () => {});",
+    },
+    {
+      // Only sorts the tests between other statements:
+      code: "it('b', () => {});\nit('a', () => {});\nconst value = 1;\nit('d', () => {});\nit('c', () => {});",
+      errors: [{ messageId: 'unsorted' }, { messageId: 'unsorted' }],
+      output:
+        "it('a', () => {});\nit('b', () => {});\nconst value = 1;\nit('c', () => {});\nit('d', () => {});",
+    },
+    {
+      // Sorts the parents first, and `eslint --fix` sorts their tests in a later
+      // pass, since the fixes overlap:
+      code: "describe('b', () => {\n  it('should b', () => {});\n  it('should a', () => {});\n});\n\ndescribe('a', () => {});",
+      errors: [{ messageId: 'unsorted' }, { messageId: 'unsorted' }],
+      output:
+        "describe('a', () => {});\n\ndescribe('b', () => {\n  it('should b', () => {});\n  it('should a', () => {});\n});",
     },
   ],
   valid: [

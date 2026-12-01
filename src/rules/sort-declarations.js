@@ -6,6 +6,7 @@ import {
   GROUP_NAMES,
   GROUPS,
 } from './module-declarations.js';
+import { reorderStatements } from './reorder-statements.js';
 
 /**
  * @type {import('eslint').Rule.RuleModule}
@@ -28,69 +29,6 @@ const rule = {
 
         reportMisplaced(declarations, expected, 'misplacedLocalFunction');
       }
-    };
-
-    /**
-     * Returns where a declaration ends, including comments after it on its last
-     * line, e.g. `const MAX = 3; // The most`.
-     *
-     * @param {Declaration} declaration
-     */
-    const getEnd = (declaration) => {
-      const trailingComments = sourceCode
-        .getCommentsAfter(declaration.statement)
-        .filter((comment) => {
-          return (
-            /** @type {any} */ (comment).loc.start.line ===
-            declaration.statement.loc.end.line
-          );
-        });
-
-      return (
-        /** @type {any} */ (trailingComments.at(-1))?.range[1] ??
-        declaration.statement.range[1]
-      );
-    };
-
-    /**
-     * Returns the text of each declaration with its leading comments, and whether a
-     * blank line separated it from the one before.
-     *
-     * @param {Declaration[]} declarations
-     */
-    const getPieces = (declarations) => {
-      return declarations.map((declaration, index) => {
-        const previous = declarations[index - 1];
-
-        // Comments on the line where the previous declaration ends belong to it:
-        const firstComment = sourceCode
-          .getCommentsBefore(declaration.statement)
-          .find((comment) => {
-            return (
-              !previous ||
-              /** @type {any} */ (comment).loc.start.line >
-                previous.statement.loc.end.line
-            );
-          });
-
-        const start =
-          /** @type {any} */ (firstComment)?.range[0] ??
-          declaration.statement.range[0];
-
-        const end = getEnd(declaration);
-
-        const separator = previous
-          ? sourceCode.text.slice(getEnd(previous), start)
-          : '';
-
-        return {
-          declaration,
-          end,
-          hasBlankLineBefore: /\n[^\S\n]*\n/.test(separator),
-          start,
-          text: sourceCode.text.slice(start, end),
-        };
-      });
     };
 
     /**
@@ -121,51 +59,25 @@ const rule = {
           misplacedGroup: GROUP_NAMES[misplaced.group] ?? '',
         },
         fix: (fixer) => {
-          const pieces = getPieces(declarations);
-          const [firstPiece] = pieces;
-          const lastPiece = pieces.at(-1);
+          const groups = new Map(
+            declarations.map((declaration) => {
+              return [declaration.statement, declaration.group];
+            }),
+          );
 
-          if (!firstPiece || !lastPiece) {
-            return null;
-          }
-
-          // The declarations of a run share the indentation of their block:
-          const indentation =
-            /^\s*/.exec(
-              sourceCode.lines[
-                firstPiece.declaration.statement.loc.start.line - 1
-              ] ?? '',
-            )?.[0] ?? '';
-
-          const replacement = expected
-            .map((declaration, position) => {
-              const piece = pieces.find((candidate) => {
-                return candidate.declaration === declaration;
-              });
-
-              const previous = expected[position - 1];
-
-              if (!piece || !previous) {
-                return piece?.text ?? '';
-              }
-
-              // Groups are separated by a blank line. The first piece has no
-              // spacing of its own, so it takes the spacing after it:
-              const ownSpacing =
-                piece === firstPiece
-                  ? (pieces[1]?.hasBlankLineBefore ?? true)
-                  : piece.hasBlankLineBefore;
-
-              const hasBlankLine =
-                previous.group !== declaration.group || ownSpacing;
-
-              return `${hasBlankLine ? '\n\n' : '\n'}${indentation}${piece.text}`;
-            })
-            .join('');
-
-          return fixer.replaceTextRange(
-            [firstPiece.start, lastPiece.end],
-            replacement,
+          // Groups are separated by a blank line:
+          return reorderStatements(
+            fixer,
+            sourceCode,
+            declarations.map((declaration) => {
+              return declaration.statement;
+            }),
+            expected.map((declaration) => {
+              return declaration.statement;
+            }),
+            (previous, statement) => {
+              return groups.get(previous) !== groups.get(statement);
+            },
           );
         },
         messageId,
