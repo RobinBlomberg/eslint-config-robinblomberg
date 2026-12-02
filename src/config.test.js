@@ -1,9 +1,13 @@
 import { ESLint } from 'eslint';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+
 import config from './index.js';
 
-const eslint = new ESLint({
+/**
+ * @type {import('eslint').ESLint.Options}
+ */
+const ESLINT_OPTIONS = {
   overrideConfig: [
     ...config,
     {
@@ -25,7 +29,10 @@ const eslint = new ESLint({
     },
   ],
   overrideConfigFile: true,
-});
+};
+
+const eslint = new ESLint(ESLINT_OPTIONS);
+const fixingESLint = new ESLint({ ...ESLINT_OPTIONS, fix: true });
 
 /**
  * Returns the messages of one rule for a TypeScript snippet.
@@ -110,9 +117,8 @@ assert.deepEqual(
   ],
 );
 
-// Imports are sorted like VS Code's `source.organizeImports`: packages before
-// relative imports, with side-effect imports sorted in, and a blank line starting a
-// separately sorted group:
+// Imports are sorted like VS Code's `source.organizeImports`: packages, then a
+// blank line and relative imports, with side-effect imports sorted in:
 assert.deepEqual(
   await getMessages(
     [
@@ -120,12 +126,37 @@ assert.deepEqual(
       "import { join } from 'node:path';",
       "import type { ReactElement } from 'react';",
       "import 'reflect-metadata';",
+      '',
       "import { add } from '../add';",
       "import './styles.css';",
       "import { subtract } from './subtract';",
-      '',
-      "import { multiply } from './multiply';",
     ].join('\n'),
+    'perfectionist/sort-imports',
+  ),
+  [],
+);
+
+// Only a blank line between packages and relative imports:
+assert.deepEqual(
+  await getMessages(
+    [
+      "import { join } from 'node:path';",
+      "import { add } from './add';",
+      '',
+      "import { subtract } from './subtract';",
+    ].join('\n'),
+    'perfectionist/sort-imports',
+  ),
+  [
+    'Missed spacing between "node:path" and "./add".',
+    'Extra spacing between "./add" and "./subtract".',
+  ],
+);
+
+// Side-effect imports keep their order, since it's the order they run in:
+assert.deepEqual(
+  await getMessages(
+    ["import './reset.css';", "import './app.css';"].join('\n'),
     'perfectionist/sort-imports',
   ),
   [],
@@ -386,3 +417,28 @@ assert.deepEqual(
     'Name `EXPECTED` after what it is, ending with `URL`, e.g. `EXPECTED_URL`.',
   ],
 );
+
+// The sorting and padding rules agree, so fixing twice changes nothing more:
+{
+  const code = [
+    'export const App = () => {',
+    '  useEffect(() => {}, []);',
+    '  const handleZ = () => {};',
+    '  const [value] = useState(0);',
+    '  const handleA = () => handleZ();',
+    '  const inputRef = useRef(null);',
+    '  return <input onChange={handleA} ref={inputRef} value={value} />;',
+    '};',
+  ].join('\n');
+
+  const [fixed] = await fixingESLint.lintText(code, {
+    filePath: 'example.tsx',
+  });
+
+  const [refixed] = await fixingESLint.lintText(fixed?.output ?? '', {
+    filePath: 'example.tsx',
+  });
+
+  assert.notEqual(fixed?.output, undefined);
+  assert.equal(refixed?.output, undefined);
+}

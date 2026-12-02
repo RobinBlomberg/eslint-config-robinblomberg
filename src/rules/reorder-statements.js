@@ -1,4 +1,52 @@
 /**
+ * Returns items, e.g. declarations, in their expected order: by `compare()`, then
+ * by their current order, except that what an item uses comes right before it.
+ * Items that use each other keep the usual order, since at least one of them can
+ * only use the other lazily.
+ *
+ * @template T
+ * @param {T[]} items
+ * @param {Map<T, Set<T>>} dependencies
+ * @param {(first: T, second: T) => number} compare
+ * @return {T[]}
+ */
+export const getExpectedOrder = (items, dependencies, compare) => {
+  /** @type {T[]} */
+  const sorted = [];
+  const visited = new Set();
+
+  const compareItems = (/** @type {T} */ first, /** @type {T} */ second) => {
+    return compare(first, second) || items.indexOf(first) - items.indexOf(second);
+  };
+
+  const visit = (/** @type {T} */ item) => {
+    if (visited.has(item)) {
+      return;
+    }
+
+    visited.add(item);
+
+    const ownDependencies = [...(dependencies.get(item) ?? [])]
+      .filter((dependency) => {
+        return !dependencies.get(dependency)?.has(item);
+      })
+      .toSorted(compareItems);
+
+    for (const dependency of ownDependencies) {
+      visit(dependency);
+    }
+
+    sorted.push(item);
+  };
+
+  for (const item of items.toSorted(compareItems)) {
+    visit(item);
+  }
+
+  return sorted;
+};
+
+/**
  * Returns where a statement ends, including comments after it on its last line,
  * e.g. `const MAX = 3; // The most`.
  *

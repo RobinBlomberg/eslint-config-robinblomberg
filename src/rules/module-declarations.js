@@ -155,13 +155,34 @@ export const getDeclarationRuns = (statements) => {
  * Returns the declarations of a run that each declaration uses while the module
  * loads, directly or indirectly, ignoring type references. A function or class that
  * runs while the module loads also runs what it uses, so that counts too, e.g. `Z`
- * for `const VALUE = getValue()` where `getValue()` returns `Z`.
+ * for `const VALUE = getValue()` where `getValue()` returns `Z`. The options let
+ * other runs of statements use it too, e.g. those of a function body.
  *
  * @param {import('eslint').SourceCode} sourceCode
  * @param {Declaration[]} declarations
+ * @param {{
+ *   getVariables?: (declaration: Declaration) => import('eslint').Scope.Variable[];
+ *   isCallable?: (declaration: Declaration) => boolean;
+ * }} [options]
  * @return {Map<Declaration, Set<Declaration>>}
  */
-export const getLoadTimeDependencies = (sourceCode, declarations) => {
+export const getLoadTimeDependencies = (
+  sourceCode,
+  declarations,
+  {
+    getVariables = (declaration) => {
+      const variable = getModuleVariable(sourceCode, declaration.name);
+
+      return variable ? [variable] : [];
+    },
+    isCallable = (declaration) => {
+      return (
+        declaration.group === GROUPS.class ||
+        declaration.group === GROUPS.function
+      );
+    },
+  } = {},
+) => {
   /** @type {Map<Declaration, Set<Declaration>>} */
   const allReferences = new Map();
 
@@ -174,9 +195,11 @@ export const getLoadTimeDependencies = (sourceCode, declarations) => {
   }
 
   for (const dependency of declarations) {
-    const variable = getModuleVariable(sourceCode, dependency.name);
+    const references = getVariables(dependency).flatMap((variable) => {
+      return variable.references;
+    });
 
-    for (const reference of variable?.references ?? []) {
+    for (const reference of references) {
       if (/** @type {any} */ (reference).isValueReference === false) {
         continue;
       }
@@ -185,6 +208,7 @@ export const getLoadTimeDependencies = (sourceCode, declarations) => {
 
       const user = declarations.find((declaration) => {
         return (
+          declaration !== dependency &&
           declaration.name !== dependency.name &&
           identifier.range[0] >= declaration.statement.range[0] &&
           identifier.range[1] <= declaration.statement.range[1]
@@ -222,11 +246,9 @@ export const getLoadTimeDependencies = (sourceCode, declarations) => {
 
         dependencies.add(dependency);
 
-        const references =
-          dependency.group === GROUPS.class ||
-          dependency.group === GROUPS.function
-            ? allReferences
-            : loadTimeReferences;
+        const references = isCallable(dependency)
+          ? allReferences
+          : loadTimeReferences;
 
         queue.push(...(references.get(dependency) ?? []));
       }

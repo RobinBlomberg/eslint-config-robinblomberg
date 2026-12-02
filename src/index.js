@@ -15,6 +15,7 @@ import sonarjsPlugin from 'eslint-plugin-sonarjs';
 import storybookPlugin from 'eslint-plugin-storybook';
 import unicornPlugin from 'eslint-plugin-unicorn';
 import globals from 'globals';
+
 import robinblombergPlugin from './rules/index.js';
 import { CONSTANT_NAME_REGEXP } from './rules/module-declarations.js';
 
@@ -647,9 +648,10 @@ const config = [
       'perfectionist/sort-heritage-clauses': warn,
       'perfectionist/sort-import-attributes': warn,
       // Matches VS Code's `source.organizeImports` with the `unicode` collation, a
-      // case-insensitive `en` locale and the `inline` type order: packages before
-      // relative imports, side-effect imports sorted in, and a blank line or a
-      // comment on its own line starting a separately sorted group:
+      // case-insensitive `en` locale and the `inline` type order: packages, then a
+      // blank line and relative imports, and a comment on its own line starting a
+      // separately sorted group. Side-effect imports keep their order relative to
+      // each other, since it's the order they run in:
       'perfectionist/sort-imports': [
         warn,
         {
@@ -658,8 +660,9 @@ const config = [
             // TypeScript also counts absolute paths, e.g. `/src/add`, as relative:
             ['parent', 'sibling', 'index', 'unknown'],
           ],
-          partitionByNewLine: true,
-          sortSideEffects: true,
+          newlinesBetween: 1,
+          newlinesInside: 0,
+          sortSideEffects: false,
         },
       ],
       'perfectionist/sort-interfaces': warn,
@@ -715,6 +718,7 @@ const config = [
       'robinblomberg/descriptive-value-names': warn,
       'robinblomberg/padding-lines': warn,
       'robinblomberg/prefer-arrow-functions': warn,
+      'robinblomberg/sort-component-statements': warn,
       'robinblomberg/sort-declarations': warn,
       'robinblomberg/sort-tests': warn,
       semi: [warn, 'always'],

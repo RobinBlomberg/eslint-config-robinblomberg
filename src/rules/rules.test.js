@@ -1,9 +1,11 @@
 import typescriptEslintParser from '@typescript-eslint/parser';
 import { RuleTester } from 'eslint';
+
 import commentStyle from './comment-style.js';
 import descriptiveValueNames from './descriptive-value-names.js';
 import paddingLines from './padding-lines.js';
 import preferArrowFunctions from './prefer-arrow-functions.js';
+import sortComponentStatements from './sort-component-statements.js';
 import sortDeclarations from './sort-declarations.js';
 import sortTests from './sort-tests.js';
 import testImportsSource from './test-imports-source.js';
@@ -224,46 +226,46 @@ ruleTester.run('padding-lines', paddingLines, {
     },
     {
       code: "switch (value) {\n  case 'a': {\n    return 1;\n  }\n\n  case 'b': {\n    return 2;\n  }\n}",
-      errors: [{ line: 6, messageId: 'unexpectedBlankLine' }],
+      errors: [{ line: 6, messageId: 'unexpectedBlankLineBetweenCases' }],
       output:
         "switch (value) {\n  case 'a': {\n    return 1;\n  }\n  case 'b': {\n    return 2;\n  }\n}",
     },
     {
       // The comment after a case on its last line stays with it:
       code: "switch (value) {\n  case 'a':\n    return 1; // First\n\n\n  // Second:\n  case 'b':\n    return 2;\n}",
-      errors: [{ line: 6, messageId: 'unexpectedBlankLine' }],
+      errors: [{ line: 6, messageId: 'unexpectedBlankLineBetweenCases' }],
       output:
         "switch (value) {\n  case 'a':\n    return 1; // First\n  // Second:\n  case 'b':\n    return 2;\n}",
     },
     {
       code: "switch (value) {\n  case 'a':\n    run();\n    // Note\n\n  case 'b':\n    return 2;\n}",
-      errors: [{ line: 6, messageId: 'unexpectedBlankLine' }],
+      errors: [{ line: 6, messageId: 'unexpectedBlankLineBetweenCases' }],
       output:
         "switch (value) {\n  case 'a':\n    run();\n    // Note\n  case 'b':\n    return 2;\n}",
     },
     {
       code: "switch (value) {\n  case 'a':\n    run();\n\n  // Second:\n\n  case 'b':\n    return 2;\n}",
       errors: [
-        { line: 5, messageId: 'unexpectedBlankLine' },
-        { line: 7, messageId: 'unexpectedBlankLine' },
+        { line: 5, messageId: 'unexpectedBlankLineBetweenCases' },
+        { line: 7, messageId: 'unexpectedBlankLineBetweenCases' },
       ],
       output:
         "switch (value) {\n  case 'a':\n    run();\n  // Second:\n  case 'b':\n    return 2;\n}",
     },
     {
       code: "switch (value) {\n  case 'a':\n\n  case 'b':\n    return 2;\n}",
-      errors: [{ line: 4, messageId: 'unexpectedBlankLine' }],
+      errors: [{ line: 4, messageId: 'unexpectedBlankLineBetweenCases' }],
       output: "switch (value) {\n  case 'a':\n  case 'b':\n    return 2;\n}",
     },
     {
       code: "switch (value) {\n  case 'a': {\n    return 1;\n  }\n\n  default: {\n    return 2;\n  }\n}",
-      errors: [{ line: 6, messageId: 'unexpectedBlankLine' }],
+      errors: [{ line: 6, messageId: 'unexpectedBlankLineBetweenCases' }],
       output:
         "switch (value) {\n  case 'a': {\n    return 1;\n  }\n  default: {\n    return 2;\n  }\n}",
     },
     {
       code: "switch (value) {\r\n  case 'a':\r\n    run();\r\n\r\n  case 'b':\r\n    return 2;\r\n}",
-      errors: [{ line: 5, messageId: 'unexpectedBlankLine' }],
+      errors: [{ line: 5, messageId: 'unexpectedBlankLineBetweenCases' }],
       output:
         "switch (value) {\r\n  case 'a':\r\n    run();\r\n  case 'b':\r\n    return 2;\r\n}",
     },
@@ -272,17 +274,116 @@ ruleTester.run('padding-lines', paddingLines, {
       errors: [{ messageId: 'missingBlankLine' }],
       output: 'run();\n\n while (value) {}',
     },
+    {
+      code: 'const run = () => {\n  setUp();\n\n\n  tearDown();\n};',
+      errors: [{ line: 5, messageId: 'unexpectedBlankLine' }],
+      output: 'const run = () => {\n  setUp();\n  tearDown();\n};',
+    },
+    {
+      code: 'const MAX = 1;\n\nconst MIN = 0;',
+      errors: [{ messageId: 'unexpectedBlankLine' }],
+      output: 'const MAX = 1;\nconst MIN = 0;',
+    },
+    {
+      code: 'setUp(); // Prepares\n\nrun();',
+      errors: [{ messageId: 'unexpectedBlankLine' }],
+      output: 'setUp(); // Prepares\nrun();',
+    },
+    {
+      code: 'setUp();\r\n\r\nrun();',
+      errors: [{ messageId: 'unexpectedBlankLine' }],
+      output: 'setUp();\r\nrun();',
+    },
+    {
+      // A blank line separates the comment, so it doesn't describe a group:
+      code: '// cspell:ignore setUp\n\nsetUp();\n\nrun();',
+      errors: [{ line: 5, messageId: 'unexpectedBlankLine' }],
+      output: '// cspell:ignore setUp\n\nsetUp();\nrun();',
+    },
+    {
+      // Only the blank line that ends the commented group stays:
+      code: '// First:\nsetUp();\n\nrun();\n\nstop();',
+      errors: [{ line: 6, messageId: 'unexpectedBlankLine' }],
+      output: '// First:\nsetUp();\n\nrun();\nstop();',
+    },
+    {
+      code: 'type Value = number;\nconst MAX = 1;\nlet count = 0;',
+      errors: [
+        { line: 2, messageId: 'missingBlankLine' },
+        { line: 3, messageId: 'missingBlankLine' },
+      ],
+      output: 'type Value = number;\n\nconst MAX = 1;\n\nlet count = 0;',
+    },
+    {
+      code: "import a from 'a';\nrun(a);",
+      errors: [{ messageId: 'missingBlankLine' }],
+      output: "import a from 'a';\n\nrun(a);",
+    },
+    {
+      code: 'const meta = {};\nexport default meta;\ntype Story = typeof meta;',
+      errors: [
+        { line: 2, messageId: 'missingBlankLine' },
+        { line: 3, messageId: 'missingBlankLine' },
+      ],
+      output:
+        'const meta = {};\n\nexport default meta;\n\ntype Story = typeof meta;',
+    },
+    {
+      code: '// The most:\nconst MAX = 1;\nconst MIN = 0;',
+      errors: [{ line: 3, messageId: 'missingBlankLine' }],
+      output: '// The most:\nconst MAX = 1;\n\nconst MIN = 0;',
+    },
+    {
+      code: 'const App = () => {\n  const inputRef = useRef(null);\n  const [value] = useState(0);\n\n  const [other] = useState(1);\n};',
+      errors: [
+        { line: 3, messageId: 'missingBlankLine' },
+        { line: 5, messageId: 'unexpectedBlankLine' },
+      ],
+      output:
+        'const App = () => {\n  const inputRef = useRef(null);\n\n  const [value] = useState(0);\n  const [other] = useState(1);\n};',
+    },
+    {
+      code: 'const run = () => {\n  const value = 1;\n  use(value);\n  let count = 0;\n};',
+      errors: [
+        { line: 3, messageId: 'missingBlankLine' },
+        { line: 4, messageId: 'missingBlankLine' },
+      ],
+      output:
+        'const run = () => {\n  const value = 1;\n\n  use(value);\n\n  let count = 0;\n};',
+    },
+    {
+      code: 'const run = async () => {\n  run();\n  expect(a).toBe(1);\n  await expect(b).rejects.toThrow();\n  stop();\n};',
+      errors: [
+        { line: 3, messageId: 'missingBlankLine' },
+        { line: 5, messageId: 'missingBlankLine' },
+      ],
+      output:
+        'const run = async () => {\n  run();\n\n  expect(a).toBe(1);\n  await expect(b).rejects.toThrow();\n\n  stop();\n};',
+    },
+    {
+      code: "'use client';\nrun();",
+      errors: [{ messageId: 'missingBlankLine' }],
+      output: "'use client';\n\nrun();",
+    },
   ],
   valid: [
     'setUp();\n\nif (value) {\n  run();\n} else if (other) {\n  stop();\n}\n\ntearDown();',
-    'const MAX = 1;\nlet count = 0;\nrun(count);',
+    'const run = () => {\n  const max = 1;\n  let count = 0;\n\n  use(count);\n};',
+    // The blank lines between imports start separately sorted groups:
+    "import a from 'a';\n\nimport b from './b';",
+    "'use client';\n'use strict';",
+    // The blank line ends what the comment describes:
+    'const run = () => {\n  // No-op changes:\n  items.push();\n  items.unshift();\n\n  items.push(1);\n};',
+    '/**\n * The most.\n */\nconst MAX = 1;\n\nconst MIN = 0;',
+    '/** @type {number[]} */\nconst values = [];\nconst other = values;',
+    '// eslint-disable-next-line no-var\nvar value = 1;\nvar other = value;',
     'const run = () => {\n  return 1;\n};',
     'const run = () => {\n  // First:\n  setUp();\n};',
     "switch (value) {\n  case 'a':\n    return 1;\n}",
     "switch (value) {\n  case 'a':\n  case 'b': {\n    return 1;\n  }\n  default: {\n    return 2;\n  }\n}",
     'setUp();\n\n// First line\n// Second line\nrun();',
     'setUp(); // Prepares\nrun();',
-    'const value = /** @type {number} */ (input);\nrun(value);',
+    'const value = /** @type {number} */ (input);\nconst other = value;',
     "import {\n  a,\n  b,\n} from 'a';\n// @ts-expect-error - No types:\nimport c from 'c';\nexport {\n  d,\n  e,\n} from 'd';",
     'export function add(value: number): number;\nexport function add(value: string): string;\nexport function add(value: any) {\n  return value;\n}',
     'const options = {\n  // Extra:\n  max: 1,\n};',
@@ -334,6 +435,70 @@ ruleTester.run('prefer-arrow-functions', preferArrowFunctions, {
     'const VALUES = [1].map((value) => add(value));\nfunction add(value: number): number {\n  return value + 1;\n}',
     // Used through another function that runs while the module loads:
     'const VALUE = double(1);\nfunction double(value: number): number {\n  return add(value) * 2;\n}\nfunction add(value: number): number {\n  return value + 1;\n}',
+  ],
+});
+
+ruleTester.run('sort-component-statements', sortComponentStatements, {
+  invalid: [
+    {
+      code: 'const App = () => {\n  const [value] = useState(0);\n  const inputRef = useRef(null);\n  return null;\n};',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'const App = () => {\n  const inputRef = useRef(null);\n\n  const [value] = useState(0);\n  return null;\n};',
+    },
+    {
+      code: 'const App = (props: Props) => {\n  const [value] = useState(0);\n  const { title } = props;\n};',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'const App = (props: Props) => {\n  const { title } = props;\n\n  const [value] = useState(0);\n};',
+    },
+    {
+      code: 'const useCount = () => {\n  const total = sum(values);\n  const theme = useTheme();\n};',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'const useCount = () => {\n  const theme = useTheme();\n\n  const total = sum(values);\n};',
+    },
+    {
+      code: 'const App = () => {\n  useEffect(() => {}, []);\n  const handleClick = useCallback(() => {}, []);\n};',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'const App = () => {\n  const handleClick = useCallback(() => {}, []);\n\n  useEffect(() => {}, []);\n};',
+    },
+    {
+      // The function only uses the state when it's called, after rendering:
+      code: 'function App() {\n  const handleClick = () => setValue(1);\n  const [value, setValue] = useState(0);\n}',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'function App() {\n  const [value, setValue] = useState(0);\n\n  const handleClick = () => setValue(1);\n}',
+    },
+    {
+      code: 'const Item = memo(forwardRef(() => {\n  const [value] = useState(0);\n  const boxRef = useRef(null);\n}));',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'const Item = memo(forwardRef(() => {\n  const boxRef = useRef(null);\n\n  const [value] = useState(0);\n}));',
+    },
+    {
+      code: 'const Input = forwardRef((props, ref) => {\n  const [value] = React.useState(0);\n  const boxRef = React.useRef(null);\n});',
+      errors: [{ messageId: 'misplaced' }],
+      output:
+        'const Input = forwardRef((props, ref) => {\n  const boxRef = React.useRef(null);\n\n  const [value] = React.useState(0);\n});',
+    },
+  ],
+  valid: [
+    'const App = () => {\n  const theme = useTheme();\n\n  const inputRef = useRef(null);\n\n  const [value] = useState(0);\n\n  const total = useMemo(() => value * 2, [value]);\n\n  const handleClick = () => {};\n\n  useEffect(() => {}, []);\n\n  return null;\n};',
+    // The derived value comes right before the state that uses it while rendering:
+    'const App = () => {\n  const [count] = useState(0);\n  const total = sum(values);\n  const [selected] = useState(() => total);\n};',
+    // Effects, also those of custom hooks, keep their order:
+    'const App = () => {\n  useEffect(() => {}, []);\n  const value = useStore();\n};',
+    // A custom hook keeps its order with effects, even inside an expression:
+    'const App = () => {\n  useEffect(() => {}, []);\n  const theme = useTheme() ?? DEFAULT_THEME;\n};',
+    // Callbacks of constants aren't components:
+    'const VALUES = list.map(() => {\n  const double = () => {};\n  const offset = 1;\n});',
+    'const DEFAULTS = (() => {\n  const build = () => {};\n  const base = 1;\n})();',
+    // Other statements separate the runs that are sorted:
+    'const App = () => {\n  const [value] = useState(0);\n  let count = 0;\n  const inputRef = useRef(null);\n};',
+    // Only components and hooks are sorted:
+    'const run = () => {\n  const [value] = useState(0);\n  const inputRef = useRef(null);\n};',
   ],
 });
 

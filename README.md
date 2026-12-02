@@ -66,10 +66,9 @@ Imports are sorted like VS Code's **Organize Imports**, but only with the follow
 }
 ```
 
-A blank line or a comment on its own line starts a group that's sorted on its own. Side-effect imports are sorted too, which changes the order they run in, so separate those that must run first, e.g. a stylesheet that later ones override:
+A blank line separates packages from relative imports, and no other blank lines go between imports. A comment on its own line starts a group that's sorted on its own. Side-effect imports keep their order relative to each other, since it's the order they run in, e.g. a stylesheet that later ones override:
 
 ```js
 import './reset.css';
-
 import './app.css';
 ```

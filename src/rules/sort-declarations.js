@@ -6,7 +6,7 @@ import {
   GROUP_NAMES,
   GROUPS,
 } from './module-declarations.js';
-import { reorderStatements } from './reorder-statements.js';
+import { getExpectedOrder, reorderStatements } from './reorder-statements.js';
 
 /**
  * @type {import('eslint').Rule.RuleModule}
@@ -96,7 +96,12 @@ const rule = {
 
           reportMisplaced(
             declarations,
-            getExpectedOrder(declarations, dependencies),
+            getExpectedOrder(declarations, dependencies, (first, second) => {
+              return (
+                first.group - second.group ||
+                compareNames(first.name, second.name)
+              );
+            }),
             'misplaced',
           );
         }
@@ -124,59 +129,6 @@ const rule = {
 /**
  * @typedef {import('./module-declarations.js').Declaration} Declaration
  */
-
-/**
- * Returns the declarations in their expected order: by group, then by name,
- * except that what a declaration uses while the module loads comes right before
- * it, so that no function needs hoisting. Declarations that use each other keep
- * the usual order, since at least one of them can only use the other lazily.
- *
- * @param {Declaration[]} declarations
- * @param {Map<Declaration, Set<Declaration>>} dependencies
- * @return {Declaration[]}
- */
-const getExpectedOrder = (declarations, dependencies) => {
-  /** @type {Declaration[]} */
-  const sorted = [];
-  const visited = new Set();
-
-  const compareDeclarations = (
-    /** @type {Declaration} */ first,
-    /** @type {Declaration} */ second,
-  ) => {
-    return (
-      first.group - second.group ||
-      compareNames(first.name, second.name) ||
-      declarations.indexOf(first) - declarations.indexOf(second)
-    );
-  };
-
-  const visit = (/** @type {Declaration} */ declaration) => {
-    if (visited.has(declaration)) {
-      return;
-    }
-
-    visited.add(declaration);
-
-    const ownDependencies = [...(dependencies.get(declaration) ?? [])]
-      .filter((dependency) => {
-        return !dependencies.get(dependency)?.has(declaration);
-      })
-      .toSorted(compareDeclarations);
-
-    for (const dependency of ownDependencies) {
-      visit(dependency);
-    }
-
-    sorted.push(declaration);
-  };
-
-  for (const declaration of declarations.toSorted(compareDeclarations)) {
-    visit(declaration);
-  }
-
-  return sorted;
-};
 
 /**
  * Returns the runs of consecutive local function definitions in a block, e.g.

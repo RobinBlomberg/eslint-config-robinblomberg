@@ -1,4 +1,5 @@
 import eslintConfigPrettier from '@robinblomberg/eslint-config-prettier';
+
 import eslintConfigRobinBlomberg from './src/index.js';
 
 /**
