@@ -2,6 +2,7 @@ import babelParser from '@babel/eslint-parser';
 import eslintCommentsPlugin from '@eslint-community/eslint-plugin-eslint-comments';
 import typescriptEslintPlugin from '@typescript-eslint/eslint-plugin';
 import typescriptEslintParser from '@typescript-eslint/parser';
+import betterTailwindcssPlugin from 'eslint-plugin-better-tailwindcss';
 import importPlugin from 'eslint-plugin-import';
 import jsdocPlugin from 'eslint-plugin-jsdoc';
 import jsxA11yPlugin from 'eslint-plugin-jsx-a11y';
@@ -15,9 +16,25 @@ import sonarjsPlugin from 'eslint-plugin-sonarjs';
 import storybookPlugin from 'eslint-plugin-storybook';
 import unicornPlugin from 'eslint-plugin-unicorn';
 import globals from 'globals';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
 
 import robinblombergPlugin from './rules/index.js';
 import { CONSTANT_NAME_REGEXP } from './rules/module-declarations.js';
+
+/**
+ * Whether the linted project has Tailwind CSS, which its rules need. It's resolved
+ * from the project, since it isn't a dependency of this config.
+ */
+const HAS_TAILWIND_CSS = (() => {
+  try {
+    createRequire(join(process.cwd(), 'package.json')).resolve('tailwindcss');
+
+    return true;
+  } catch {
+    return false;
+  }
+})();
 
 // Initialisms are written in capitals, like `JSON.parse()` and `innerHTML`, but a
 // library's own spelling wins, e.g. `Cuid2`:
@@ -1663,6 +1680,18 @@ const config = [
       'react/static-property-placement': warn,
       'react/style-prop-object': warn,
       'react/void-dom-elements-no-children': warn,
+    },
+  },
+  {
+    files: ['**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx'],
+    plugins: { 'better-tailwindcss': betterTailwindcssPlugin },
+    rules: {
+      // The classes that Tailwind's IntelliSense suggests, e.g. `inset-s-2` for
+      // `start-2`. Point it to the project's CSS entry point, which has its theme,
+      // with `settings: { 'better-tailwindcss': { entryPoint: 'src/app.css' } }`:
+      'better-tailwindcss/enforce-canonical-classes': HAS_TAILWIND_CSS
+        ? warn
+        : off,
     },
   },
   {

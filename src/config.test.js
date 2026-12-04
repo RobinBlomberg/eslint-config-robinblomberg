@@ -11,6 +11,13 @@ const ESLINT_OPTIONS = {
   overrideConfig: [
     ...config,
     {
+      settings: {
+        'better-tailwindcss': {
+          entryPoint: 'node_modules/tailwindcss/index.css',
+        },
+      },
+    },
+    {
       files: ['**/*.ts', '**/*.tsx'],
       // The snippets aren't files of a project, so they get a default one:
       languageOptions: {
@@ -442,3 +449,23 @@ assert.deepEqual(
   assert.notEqual(fixed?.output, undefined);
   assert.equal(refixed?.output, undefined);
 }
+
+// Tailwind classes are written the way that Tailwind's IntelliSense suggests, in
+// class names and class functions alike:
+assert.deepEqual(
+  [
+    await getMessages(
+      'export const Spacer = () => <div className="start-2 w-0" />;',
+      'better-tailwindcss/enforce-canonical-classes',
+      'example.tsx',
+    ),
+    await getMessages(
+      "export const SPACER = twMerge('start-2 w-0');",
+      'better-tailwindcss/enforce-canonical-classes',
+    ),
+  ],
+  [
+    ['The class: "start-2" can be simplified to "inset-s-2".'],
+    ['The class: "start-2" can be simplified to "inset-s-2".'],
+  ],
+);

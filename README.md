@@ -20,6 +20,21 @@ export default [...eslintConfigRobinBlomberg];
 
 If your project isn't set up for ESM (no `"type": "module"` in package.json), name the file **eslint.config.mjs** instead.
 
+## Tailwind CSS
+
+In projects with Tailwind CSS, class names are written the way that Tailwind's IntelliSense suggests, e.g. `inset-s-2` instead of `start-2`, and `lint:fix` rewrites them. Point the rule to the CSS file that imports Tailwind, so that it knows the project's theme:
+
+```js
+export default [
+  ...eslintConfigRobinBlomberg,
+  {
+    settings: {
+      'better-tailwindcss': { entryPoint: 'src/tailwind.css' },
+    },
+  },
+];
+```
+
 ## NPM scripts
 
 Add the following scripts to your package.json:
