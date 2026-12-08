@@ -40,6 +40,12 @@ const PADDED_TYPES = new Set([
   'WhileStatement',
 ]);
 
+const TYPE_DECLARATION_TYPES = new Set([
+  'TSEnumDeclaration',
+  'TSInterfaceDeclaration',
+  'TSTypeAliasDeclaration',
+]);
+
 /**
  * @type {import('eslint').Rule.RuleModule}
  */
@@ -265,7 +271,7 @@ const rule = {
   meta: {
     docs: {
       description:
-        'Require blank lines around multiline statements, control statements, functions, default exports, runs of variable declarations and runs of `expect()` calls, after imports and directives, between groups of top-level declarations and of the statements of components and hooks, and above `return`, `throw` and comments between statements. Remove other blank lines between statements, except between imports and after a group of statements that a comment describes, and between the cases of a `switch`.',
+        'Require blank lines around multiline statements, control statements, functions, default exports, runs of variable declarations and runs of `expect()` calls, between declarations of types, interfaces and enums, after imports and directives, between groups of top-level declarations and of the statements of components and hooks, and above `return`, `throw` and comments between statements. Remove other blank lines between statements, except between imports and after a group of statements that a comment describes, and between the cases of a `switch`.',
     },
     fixable: 'whitespace',
     messages: {
@@ -400,6 +406,17 @@ const isPadded = (statement) => {
 };
 
 /**
+ * Returns whether a statement declares a type, an interface or an enum, exported or
+ * not.
+ *
+ * @param {any} statement
+ * @return {boolean}
+ */
+const isTypeDeclaration = (statement) => {
+  return TYPE_DECLARATION_TYPES.has(unwrapExport(statement)?.type);
+};
+
+/**
  * Returns whether a statement declares variables, exported or not.
  *
  * @param {any} statement
@@ -429,6 +446,7 @@ const needsBlankLine = (previous, statement, getGroup) => {
       isPadded(statement) ||
       ABOVE_ONLY_TYPES.has(statement.type) ||
       isImportOrReExport(previous) ||
+      (isTypeDeclaration(previous) && isTypeDeclaration(statement)) ||
       Boolean(previous.directive && !statement.directive) ||
       Boolean(previousGroup && group && previousGroup !== group) ||
       isVariableDeclaration(previous) !== isVariableDeclaration(statement) ||

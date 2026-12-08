@@ -174,6 +174,20 @@ ruleTester.run('padding-lines', paddingLines, {
       output: 'const MAX = 1;\n\nconst add = (value: number) => {};',
     },
     {
+      code: 'export type Point = { x: number };\ninterface Size { width: number }\ntype Value = number;',
+      errors: [
+        { line: 2, messageId: 'missingBlankLine' },
+        { line: 3, messageId: 'missingBlankLine' },
+      ],
+      output:
+        'export type Point = { x: number };\n\ninterface Size { width: number }\n\ntype Value = number;',
+    },
+    {
+      code: 'const run = () => {\n  type Value = number;\n  enum Mode { A }\n};',
+      errors: [{ line: 3, messageId: 'missingBlankLine' }],
+      output: 'const run = () => {\n  type Value = number;\n\n  enum Mode { A }\n};',
+    },
+    {
       code: 'const MAX = 1;\nconst add = function () {} as () => void;',
       errors: [{ messageId: 'missingBlankLine' }],
       output: 'const MAX = 1;\n\nconst add = function () {} as () => void;',
@@ -387,6 +401,7 @@ ruleTester.run('padding-lines', paddingLines, {
     "import {\n  a,\n  b,\n} from 'a';\n// @ts-expect-error - No types:\nimport c from 'c';\nexport {\n  d,\n  e,\n} from 'd';",
     'export function add(value: number): number;\nexport function add(value: string): string;\nexport function add(value: any) {\n  return value;\n}',
     'const options = {\n  // Extra:\n  max: 1,\n};',
+    'type Value = number;\n\nenum Mode { A }',
   ],
 });
 
