@@ -188,6 +188,23 @@ ruleTester.run('padding-lines', paddingLines, {
       output: 'const run = () => {\n  type Value = number;\n\n  enum Mode { A }\n};',
     },
     {
+      code: 'export const MAX = 1;\nconst MID = 0.5;\nexport let count = 0;\nexport declare function run(): void;\nexport declare function stop(): void;',
+      errors: [
+        { line: 2, messageId: 'missingBlankLine' },
+        { line: 3, messageId: 'missingBlankLine' },
+        { line: 4, messageId: 'missingBlankLine' },
+        { line: 5, messageId: 'missingBlankLine' },
+      ],
+      output:
+        'export const MAX = 1;\n\nconst MID = 0.5;\n\nexport let count = 0;\n\nexport declare function run(): void;\n\nexport declare function stop(): void;',
+    },
+    {
+      code: "declare module 'a' {\n  export const a: string;\n  export function b(): void;\n}",
+      errors: [{ line: 3, messageId: 'missingBlankLine' }],
+      output:
+        "declare module 'a' {\n  export const a: string;\n\n  export function b(): void;\n}",
+    },
+    {
       code: 'const MAX = 1;\nconst add = function () {} as () => void;',
       errors: [{ messageId: 'missingBlankLine' }],
       output: 'const MAX = 1;\n\nconst add = function () {} as () => void;',
@@ -402,6 +419,9 @@ ruleTester.run('padding-lines', paddingLines, {
     'export function add(value: number): number;\nexport function add(value: string): string;\nexport function add(value: any) {\n  return value;\n}',
     'const options = {\n  // Extra:\n  max: 1,\n};',
     'type Value = number;\n\nenum Mode { A }',
+    "export * from 'a';\nexport { b } from 'b';\n\nexport { c };\nexport { d };",
+    'export const MAX = 1;\n\nexport const MIN = 0;',
+    'export declare function add(value: number): number;\nexport declare function add(value: string): string;',
   ],
 });
 

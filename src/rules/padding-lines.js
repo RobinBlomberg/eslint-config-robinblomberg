@@ -271,7 +271,7 @@ const rule = {
   meta: {
     docs: {
       description:
-        'Require blank lines around multiline statements, control statements, functions, default exports, runs of variable declarations and runs of `expect()` calls, between declarations of types, interfaces and enums, after imports and directives, between groups of top-level declarations and of the statements of components and hooks, and above `return`, `throw` and comments between statements. Remove other blank lines between statements, except between imports and after a group of statements that a comment describes, and between the cases of a `switch`.',
+        'Require blank lines around multiline statements, control statements, functions, exported declarations, default exports, runs of variable declarations and runs of `expect()` calls, between declarations of types, interfaces and enums, after imports and directives, between groups of top-level declarations and of the statements of components and hooks, and above `return`, `throw` and comments between statements. Remove other blank lines between statements, except between imports and re-exports and after a group of statements that a comment describes, and between the cases of a `switch`.',
     },
     fixable: 'whitespace',
     messages: {
@@ -396,6 +396,8 @@ const isPadded = (statement) => {
 
   return (
     statement.loc.start.line !== statement.loc.end.line ||
+    (statement.type === 'ExportNamedDeclaration' &&
+      Boolean(statement.declaration)) ||
     PADDED_TYPES.has(statement.type) ||
     PADDED_TYPES.has(declaration.type) ||
     (declaration.type === 'VariableDeclaration' &&
