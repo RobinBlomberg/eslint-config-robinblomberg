@@ -199,6 +199,11 @@ ruleTester.run('padding-lines', paddingLines, {
         'export const MAX = 1;\n\nconst MID = 0.5;\n\nexport let count = 0;\n\nexport declare function run(): void;\n\nexport declare function stop(): void;',
     },
     {
+      code: "export type Id = string;\nexport type { Value } from 'a';",
+      errors: [{ line: 2, messageId: 'missingBlankLine' }],
+      output: "export type Id = string;\n\nexport type { Value } from 'a';",
+    },
+    {
       code: "declare module 'a' {\n  export const a: string;\n  export function b(): void;\n}",
       errors: [{ line: 3, messageId: 'missingBlankLine' }],
       output:
