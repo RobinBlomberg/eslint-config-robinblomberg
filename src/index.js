@@ -1687,10 +1687,12 @@ const config = [
     plugins: { 'better-tailwindcss': betterTailwindcssPlugin },
     rules: {
       // The classes that Tailwind's IntelliSense suggests, e.g. `inset-s-2` for
-      // `start-2`. Point it to the project's CSS entry point, which has its theme,
-      // with `settings: { 'better-tailwindcss': { entryPoint: 'src/app.css' } }`:
+      // `start-2`, and `translate-y-0.75` for `translate-y-[3px]` with its default
+      // root font size. Point it to the project's CSS entry point, which has its
+      // theme, with
+      // `settings: { 'better-tailwindcss': { entryPoint: 'src/app.css' } }`:
       'better-tailwindcss/enforce-canonical-classes': HAS_TAILWIND_CSS
-        ? warn
+        ? [warn, { rootFontSize: 16 }]
         : off,
     },
   },

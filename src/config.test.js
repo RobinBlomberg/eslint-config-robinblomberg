@@ -463,9 +463,16 @@ assert.deepEqual(
       "export const SPACER = twMerge('start-2 w-0');",
       'better-tailwindcss/enforce-canonical-classes',
     ),
+    await getMessages(
+      "export const SPACER = twMerge('translate-y-[3px] w-0');",
+      'better-tailwindcss/enforce-canonical-classes',
+    ),
   ],
   [
     ['The class: "start-2" can be simplified to "inset-s-2".'],
     ['The class: "start-2" can be simplified to "inset-s-2".'],
+    [
+      'The class: "translate-y-[3px]" can be simplified to "translate-y-0.75".',
+    ],
   ],
 );
